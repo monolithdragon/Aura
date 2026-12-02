@@ -1,0 +1,521 @@
+# Aura – Architektúra és ütemterv
+
+> **Kinek szól?** Neked, aki a feladatokat lépésről lépésre megvalósítod. A dokumentum elmagyarázza, _mit_ építünk, _miért így_, és _hogyan illeszkednek össze_ a részek. Ha egy fogalom ismeretlen, nézd meg a végén a [Szójegyzéket](#szójegyzék).
+>
+> **Hogyan használd?** Ez a „térkép”. A konkrét teendők a [`docs/tasks/`](./tasks/) mappában vannak, feladatonként egy fájlban (`01-project-setup.md`, `02-...`). Mindig csak a soron következő feladattal foglalkozz.
+
+---
+
+## Tartalom
+
+1. [Mi az Aura?](#1-mi-az-aura)
+2. [Szerepkörök és jogosultságok](#2-szerepkörök-és-jogosultságok)
+3. [Meghozott döntések](#3-meghozott-döntések)
+4. [Rendszeráttekintés](#4-rendszeráttekintés)
+5. [Rétegek és mappaszerkezet](#5-rétegek-és-mappaszerkezet)
+6. [Tervezési minták](#6-tervezési-minták)
+7. [Adatmodell](#7-adatmodell)
+8. [Biztonsági modell](#8-biztonsági-modell)
+9. [Fordítás](#9-fordítás)
+10. [Hang- és videóhívás](#10-hang--és-videóhívás)
+11. [Admin dashboard](#11-admin-dashboard)
+12. [Ütemterv](#12-ütemterv)
+13. [Git munkafolyamat](#13-git-munkafolyamat)
+14. [Kockázatok](#14-kockázatok)
+15. [Később](#15-később)
+16. [Szójegyzék](#szójegyzék)
+
+---
+
+## 1. Mi az Aura?
+
+Az Aura egy **barátságos üzenetküldő alkalmazás baráti és lelki beszélgetésekhez**.
+
+- **Anonim felhasználók** (sokan) bejelentkezés nélkül használják. Csak **hostoknak** írhatnak, egymásnak nem.
+- A **hostok** válaszolnak, **csoportokat** hoznak létre, és oda anonim felhasználókat hívhatnak meg. Csatlakozni csak meghívóval **és** hozzáférési kóddal lehet.
+- **Egyetlen admin** van. Ő is host, és egy **dashboardon** mindent beállít.
+- Az anonim felhasználók **adományozhatnak**. A pénz egy, az admin által megadott **központi számlára** megy.
+- Host és anonim között **1:1 hang- és videóhívás** is lehetséges, eltérő nyelv esetén **élő, lefordított felirattal**.
+- Az app **ingyenes MI-fordítással** mindenkinek a saját nyelvén mutatja a beszélgetést. Azonos nyelvnél nem fordít.
+- Modern, részletgazdag felület, **világos/sötét téma**, választható színek, **több nyelv** (magyar, angol, német).
+
+**Üzenettípusok:** szöveg, emoji, kép, videó.
+
+**Platformok:** Android és iOS. Az admin dashboard később weben is elérhető lesz (30. feladat).
+
+---
+
+## 2. Szerepkörök és jogosultságok
+
+| Művelet                                     |       Anonim       |     Host     |       Admin        |
+| ------------------------------------------- | :----------------: | :----------: | :----------------: |
+| Bejelentkezés szükséges                     |         ❌         | ✅ (rejtett) | ✅ (rejtett + 2FA) |
+| Üzenet hostnak                              |         ✅         |      –       |         –          |
+| Üzenet anonimnak (meglévő szálban)          |         ❌         |      ✅      |         ✅         |
+| Üzenet másik anonimnak közvetlenül          |         ❌         |      –       |         –          |
+| Csoport létrehozása, meghívás               |         ❌         |      ✅      |         ✅         |
+| Csatlakozás csoporthoz                      | ✅ (meghívó + kód) |      –       |         –          |
+| Hívás indítása                              |  ❌ (csak kérhet)  |      ✅      |         ✅         |
+| Adományozás                                 |         ✅         |      –       |         –          |
+| Hostok kezelése, adományszámla, beállítások |         ❌         |      ❌      |         ✅         |
+
+> **Fontos:** a táblázat szabályait **az adatbázis kényszeríti ki** (RLS + RPC, lásd [8. fejezet](#8-biztonsági-modell)), nem csak az app felülete. Ha valaki módosított appal próbálkozik, a szerver akkor is elutasítja.
+
+---
+
+## 3. Meghozott döntések
+
+| Terület              | Döntés                                                                                                               | Miért?                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Keretrendszer        | **React Native + Expo SDK 58**, Expo Router, TypeScript (strict)                                                     | Egy kódbázis Androidra és iOS-re. Az útvonalak a `src/app/` mappában vannak (az SDK 58 alapértelmezése szerint)   |
+| Backend              | **Supabase**: Postgres, Auth, Realtime, Storage, Edge Functions, pg_cron                                             | Beépített anonim bejelentkezés, sorszintű jogosultság (RLS), ingyenes induló csomag, nyílt forráskód              |
+| Régió                | **Frankfurt (EU)**                                                                                                   | GDPR                                                                                                              |
+| Fordítás             | **On-device Google ML Kit**                                                                                          | 0 Ft, offline is megy, és az üzenet nem kerül harmadik félhez                                                     |
+| Fordítás kihagyása   | **Azonos nyelvnél nincs fordítás**                                                                                   | Gyorsabb, kíméli az akkumulátort, és nem kell modellt letölteni                                                   |
+| Host-választás       | **Hostlista az appban**                                                                                              | Az anonim maga választ hostot, és hostonként külön szálon beszélget                                               |
+| Anonim név           | **Véletlen álnév** (🎲 újragenerálható) **vagy saját név**                                                           | Barátságos, de anonim                                                                                             |
+| Rejtett belépés      | Beállítások → Névjegy → **7 koppintás a verziószámra**                                                               | Az anonim felhasználó nem látja. A rejtés csak kényelmi funkció, a valódi védelmet a jelszó, a 2FA és az RLS adja |
+| Adomány              | **Egy központi számla**, csak az admin adja meg: külső link (PayPal.me / Revolut / Ko-fi) vagy banki átutalás (IBAN) | Egyszerű, nincs fizetési integráció                                                                               |
+| Fizetős szolgáltatás | **Nincs** (a fizetős fogadóórák el lettek vetve)                                                                     | Kevesebb jogi és adózási teher                                                                                    |
+| Admin dashboard      | **Minden beállítás egy helyen**, csak adminnak, csak 2FA után                                                        | Átlátható, biztonságos                                                                                            |
+| Videóhívás           | **LiveKit** (ingyenes Cloud csomaggal indul)                                                                         | Hivatalos Expo plugin, nyílt forráskód (később saját szerverre költöztethető), adatcsatorna a feliratokhoz        |
+| Hívás köre           | **Csak 1:1 host ↔ anonim**. A host indít, az anonim „Hívás kérése” gombbal jelezhet                                  | Diszkrét, véd a zaklatás ellen, kíméli az ingyenes keretet                                                        |
+| Állapotkezelés       | **TanStack Query** (szerveradat) + **Zustand** (helyi állapot)                                                       | Bevált, egyszerű, jól tesztelhető                                                                                 |
+
+### Miért a LiveKit? (videóhívás-szolgáltatók összevetése, 2026. december)
+
+| Szolgáltató         | Ingyenes keret / hó                   | ≈ 1:1 hívásidő* | Értékelés                                              |
+| ------------------- | ------------------------------------- | --------------- | ------------------------------------------------------ |
+| **LiveKit ✅**      | ~5 000 résztvevő-perc (ellenőrizendő) | ~40 óra         | Expo plugin, nyílt forráskód, nincs bezártság          |
+| Stream (Maker)      | 333 000 résztvevő-perc                | ~2 700 óra      | Jelentkezéshez és feltételekhez kötött, erős bezártság |
+| Daily               | 10 000 résztvevő-perc                 | ~80 óra         | Zárt forráskódú, a keret felett fizetős                |
+| Agora               | 10 000 perc                           | ~80 óra         | Zárt forráskódú, gyengébb Expo-támogatás               |
+| Cloudflare Realtime | 1 000 GB                              | –               | Alacsony szintű, sok saját munka                       |
+| Jitsi (JaaS)        | 25 havi aktív felhasználó             | –               | Túl kevés                                              |
+
+\* Egy 1:1 hívás 2 résztvevő, ezért a résztvevő-perc keret a valós hívásidő kétszeresét fogyasztja.
+
+---
+
+## 4. Rendszeráttekintés
+
+```mermaid
+flowchart LR
+  subgraph App["Expo app (iOS / Android; admin: web is)"]
+    UI["src/app képernyők"] --> UC["Feature hookok / use case-ek"]
+    UC --> Repo["Repository interfészek"]
+    UC --> TR["TranslationService (ML Kit)"]
+    UC --> CALL["CallService (LiveKit)"]
+    UC --> STT["SpeechService (on-device STT/TTS)"]
+    UC --> OUT["Offline outbox"]
+  end
+  Repo -->|supabase-js| SB[("Postgres + RLS + pg_cron")]
+  Repo --> RT["Realtime: üzenetek, presence, hívásállapot"]
+  Repo --> ST["Storage: chat-media (privát)"]
+  SB -->|DB webhook| EFN["Edge: notify"] --> EXPO["Expo Push"] --> App
+  UC -->|token kérés| EFL["Edge: livekit-token"]
+  CALL <-->|"média + felirat adatcsatorna"| LK["LiveKit Cloud"]
+  Admin["Admin dashboard"] -->|"admin RPC (2FA)"| SB
+  Admin --> EFH["Edge: admin-manage-host"]
+```
+
+**Röviden, mi micsoda:**
+
+- **App:** a telefonon futó kód. A fordítás és a beszédfelismerés is itt fut, ingyen.
+- **Supabase Postgres:** az adatbázis. A jogosultsági szabályok (RLS) itt élnek.
+- **Realtime:** új üzenet, gépelésjelző, online állapot és hívásállapot azonnali továbbítása.
+- **Storage:** képek és videók privát tárolója. Csak a beszélgetés tagjai érik el, ideiglenes (signed) linkkel.
+- **Edge Functions:** kis szerveroldali függvények olyan dolgokra, amikhez titkos kulcs kell (push küldés, hívás token, host meghívás).
+- **Expo Push:** ingyenes push értesítés-továbbító.
+- **LiveKit:** a hívások médiaszervere.
+
+---
+
+## 5. Rétegek és mappaszerkezet
+
+A kódot **funkciók (feature-ök) szerint** szervezzük. Minden feature-ön belül rétegek vannak (egyszerűsített _Clean Architecture_).
+
+```text
+Aura/
+├── src/
+│   ├── app/                  # Expo Router útvonalak – CSAK vékony képernyők
+│   │   ├── (anon)/           # anonim felhasználó képernyői
+│   │   ├── (staff)/          # host + admin (rejtett belépés után)
+│   │   │   └── admin/        # admin dashboard
+│   │   ├── chat/[id].tsx
+│   │   ├── call/[callId].tsx
+│   │   └── settings/
+│   ├── core/                 # mindenhol használt alapok: config, errors, logger, DI
+│   ├── infrastructure/       # külső rendszerek: supabase, storage, mlkit, livekit, speech, push
+│   ├── features/
+│   │   └── <feature>/
+│   │       ├── domain/       # üzleti fogalmak + interfészek (keretrendszer-független!)
+│   │       ├── data/         # repository implementációk (Supabase), DTO ↔ entitás leképezés
+│   │       ├── application/  # use case-ek / React hookok (TanStack Query)
+│   │       └── ui/           # a feature komponensei
+│   └── shared/               # közös UI komponensek, téma, i18n, segédfüggvények
+├── supabase/                 # migrációk, Edge Functions, seed, pgTAP tesztek (5. feladattól)
+├── e2e/                      # Maestro E2E tesztek (18. feladattól)
+└── docs/                     # ez a dokumentáció + feladatok + ADR-ek
+```
+
+### A függőségi szabály
+
+```mermaid
+flowchart LR
+  UI["ui + src/app"] --> APP["application"]
+  APP --> DOM["domain"]
+  DATA["data"] --> DOM
+  DATA --> INF["infrastructure"]
+```
+
+- A **domain** semmitől nem függ: se Reacttól, se Supabase-től. Ezért könnyű tesztelni és cserélni.
+- A **képernyők** (`src/app`) nem hívnak közvetlenül Supabase-t, csak hookokat.
+- A **data** réteg valósítja meg a domain interfészeit. Ha holnap Supabase helyett más backend jönne, csak ezt kellene cserélni.
+
+> ⚠️ **Expo Router szabály:** a `src/app/` mappában **minden fájl útvonal lesz**. Ide ne tegyél komponenst, tesztet vagy segédfüggvényt, ezek a `src/features/` vagy a `src/shared/` alá valók.
+
+---
+
+## 6. Tervezési minták
+
+| Minta                     | Mire jó?                                                           | Hol használjuk?                                                                         |
+| ------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| **Repository**            | Elrejti, honnan jön az adat                                        | Minden adatelérés (pl. `MessageRepository`)                                             |
+| **Strategy**              | Cserélhető algoritmus egy közös interfész mögött                   | `TranslationProvider`, `DonationProvider`, `SpeechToTextProvider`, `CallProvider`       |
+| **Adapter**               | Egy külső könyvtárat a saját interfészünkhöz igazít                | ML Kit, LiveKit, Expo Push                                                              |
+| **Observer**              | Feliratkozás eseményekre                                           | Realtime üzenetek, presence, hívásállapot                                               |
+| **Factory**               | Típus alapján a megfelelő objektumot/komponenst adja               | Üzenet-renderelő (szöveg / kép / videó / rendszerüzenet)                                |
+| **Facade**                | Egy egyszerű belépési pont egy bonyolult alrendszerhez             | `ChatService`, `CallService`                                                            |
+| **Registry**              | Bővítés a meglévő kód módosítása nélkül                            | Dashboard szekciók (minden feature regisztrálja a sajátját)                             |
+| **State Machine**         | Csak engedélyezett állapotátmenetek                                | Hívás: `ringing → active → ended`, illetve `ringing → missed` vagy `ringing → declined` |
+| **Outbox**                | Offline is lehet „küldeni”, és az app később automatikusan elküldi | Offline üzenetsor                                                                       |
+| **Composition Root / DI** | A függőségeket egy helyen rakjuk össze                             | `ServiceProvider` (React Context)                                                       |
+
+**SOLID röviden, ahogy itt alkalmazzuk:**
+
+- **S (Single Responsibility):** egy fájl vagy osztály egy dolgot csinál.
+- **O (Open/Closed):** új dashboard szekció új fájl, a dashboard kódja nem változik.
+- **L (Liskov):** bármelyik `TranslationProvider` beilleszthető a másik helyére.
+- **I (Interface Segregation):** kicsi, célzott interfészek.
+- **D (Dependency Inversion):** a use case az interfésztől függ, nem a Supabase-től.
+
+---
+
+## 7. Adatmodell
+
+Minden feature **a saját feladatában** adja hozzá a saját adatbázis-migrációját. Az alábbi a teljes kép.
+
+```mermaid
+erDiagram
+  PROFILES ||--o{ CONVERSATION_MEMBERS : "tagja"
+  CONVERSATIONS ||--o{ CONVERSATION_MEMBERS : "tagjai"
+  CONVERSATIONS ||--o{ MESSAGES : "tartalmaz"
+  PROFILES ||--o{ MESSAGES : "küldi"
+  MESSAGES ||--o{ MESSAGE_REACTIONS : "reakciók"
+  CONVERSATIONS ||--o{ GROUP_INVITES : "meghívók"
+  PROFILES ||--o{ GROUP_INVITES : "meghívott"
+  CONVERSATIONS ||--o{ CALL_REQUESTS : "híváskérések"
+  CONVERSATIONS ||--o{ CALLS : "hívások"
+  PROFILES ||--o{ PUSH_TOKENS : "eszközei"
+  PROFILES ||--o{ HOST_AVAILABILITY : "beosztása"
+  PROFILES ||--o{ QUICK_REPLIES : "sablonjai"
+
+  PROFILES {
+    uuid id PK
+    user_role role
+    citext display_name UK
+    text preferred_language
+    bool is_active
+  }
+  CONVERSATIONS {
+    uuid id PK
+    conversation_type type
+    text name
+    int retention_days
+  }
+  CONVERSATION_MEMBERS {
+    uuid conversation_id FK
+    uuid user_id FK
+    timestamptz last_read_at
+    bool muted
+  }
+  MESSAGES {
+    uuid id PK
+    uuid conversation_id FK
+    uuid sender_id FK
+    message_type type
+    text body
+    text media_path
+    text detected_language
+    uuid client_id UK
+  }
+  GROUP_INVITES {
+    uuid id PK
+    uuid group_id FK
+    uuid invited_user_id FK
+    text code
+    timestamptz expires_at
+    int attempts
+  }
+  CALLS {
+    uuid id PK
+    uuid conversation_id FK
+    call_kind kind
+    call_status status
+    int duration_seconds
+  }
+```
+
+**További táblák:**
+
+| Tábla               | Mire szolgál?                                                                                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_settings`      | **Egysoros** tábla minden admin által állítható értékkel: limitek, médiaméretek, adományszámla, hívásbeállítások, közlemény, krízis-elérhetőségek. Így a kódban **nincsenek beégetett számok** |
+| `reserved_names`    | Foglalt felhasználónevek (pl. `admin`, `host`, `aura`)                                                                                                                                         |
+| `audit_log`         | Az admin-műveletek naplója: ki, mit, mikor, régi → új érték                                                                                                                                    |
+| `call_requests`     | Anonim felhasználók híváskérései                                                                                                                                                               |
+| `host_time_off`     | A hostok szabadságai                                                                                                                                                                           |
+| `blocks`, `reports` | Blokkolás és jelentés (moderáció)                                                                                                                                                              |
+
+**Kulcsszabályok az adatbázisban:**
+
+- **Egyetlen admin:** részleges egyedi index (`UNIQUE ... WHERE role = 'admin'`). A második admin létrehozását maga az adatbázis tiltja meg.
+- **Felhasználónév:** `citext` típus, ezért kis- és nagybetűtől függetlenül egyedi. 3–24 karakter.
+- **Duplikáció ellen:** a `client_id` a telefonon generált azonosító. Ha az offline sor kétszer küldené el ugyanazt az üzenetet, az adatbázis a másodikat elutasítja.
+
+---
+
+## 8. Biztonsági modell
+
+> **Alapelv (Security by Design):** az appban semmit nem tekintünk megbízhatónak. **Minden szabályt a szerver ellenőriz.**
+
+1. **RLS (Row Level Security) minden táblán.** Az adatbázis soronként dönti el, ki mit láthat és módosíthat.
+2. **Üzleti műveletek RPC-n keresztül** (`SECURITY DEFINER` függvények, saját ellenőrzéssel):
+   - `start_direct_conversation`: csak anonim indíthat, csak aktív host felé.
+   - `invite_to_group`: csak host, csak olyan anonimot, akivel már van közös szála.
+   - `redeem_group_invite`: csak a meghívott, lejárat és próbálkozási limit ellenőrzésével.
+   - `update_display_name`: formátum, foglaltság és foglalt nevek ellenőrzése.
+   - `request_call` / `start_call`: csak az engedélyezett irányban, rate limittel, a host elérhetőségi idején belül.
+3. **Admin-műveletek:** `is_admin()` **és** 2FA-val megerősített munkamenet (`aal2`) kell hozzájuk. Minden admin-írás automatikusan bekerül az `audit_log`-ba (trigger).
+4. **Titkos kulcsok csak a szerveren.** A Supabase service role kulcs és a LiveKit API secret csak Edge Function secretként létezik.
+   > ⚠️ Az `EXPO_PUBLIC_` kezdetű környezeti változók **bekerülnek az appba**, bárki kiolvashatja őket. Titkot soha ne tegyél ilyen változóba!
+5. **Média:** a Storage bucket privát, és csak a beszélgetés tagjai érik el, rövid ideig érvényes linkkel (signed URL).
+6. **Hívás:**
+   - A LiveKit token rövid életű, és egy szobára szól. Csak szerveroldali jogosultság-ellenőrzés után adjuk ki.
+   - A hívást nem rögzítjük, az átiratot nem tároljuk.
+   - Az E2EE bekapcsolhatóságát a 27. feladatban ellenőrizzük.
+7. **Adományszámla védelme:** ha valaki megszerezné az admin fiókját, átirányíthatná a pénzt. Ellene:
+   - módosítani csak 2FA-val lehet,
+   - minden módosítás bekerül a naplóba,
+   - módosításkor értesítést kap az admin,
+   - a link csak engedélyezett domainre mutathat,
+   - az IBAN-t ellenőrzőösszeggel validáljuk.
+8. **Egyéb:** üzenet rate limit (spam ellen), biometrikus app-zár, automatikus üzenettörlés, alapból kikapcsolt értesítés-előnézet (a lezárt képernyőn nem látszik a szöveg). A naplóba **soha** nem írunk üzenettartalmat vagy személyes adatot.
+
+---
+
+## 9. Fordítás
+
+A fordítás **a telefonon** fut (Google ML Kit), ezért ingyenes, és a szöveg nem kerül harmadik félhez. A döntést egyetlen, unit tesztelt osztály hozza meg: a `TranslationPolicy`.
+
+```mermaid
+flowchart TD
+  M["Új üzenet"] --> G{"Csoport?"}
+  G -- Nem --> S{"A host és az anonim beállított nyelve egyezik?"}
+  S -- Igen --> L{"Az üzenet nyelve mégis eltér az olvasóétól?"}
+  L -- Nem --> O["Eredeti szöveg, nincs fordítás"]
+  L -- Igen --> K["Kézi 'Lefordítás' gomb"]
+  S -- Nem --> D{"Az üzenet nyelve eltér az olvasóétól?"}
+  G -- Igen --> D
+  D -- Nem --> O
+  D -- Igen --> A["Automatikus fordítás + 'Eredeti' kapcsoló"]
+```
+
+- Az üzenet nyelvét **a küldő telefonja** ismeri fel, és elmenti (`detected_language`). Így a fogadónak nem kell újra felismernie.
+- Fordítási modellt csak a ténylegesen szükséges nyelvpárokhoz töltünk le (nyelvenként kb. 30 MB), Wi-Fi-n.
+- **Hívásban:** azonos nyelvnél a beszédfelismerés el sem indul. Akadálymentességi okból kézi „Felirat” kapcsoló van, fordítás nélkül.
+- Ha valaki nyelvet vált a Beállításokban, a szabály azonnal újraszámol.
+
+---
+
+## 10. Hang- és videóhívás
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Anonim
+  participant DB as Supabase (RPC + RLS)
+  participant N as Edge notify
+  actor H as Host
+  participant T as Edge livekit-token
+  participant LK as LiveKit
+  A->>DB: request_call (híváskérés)
+  DB-->>N: DB webhook
+  N-->>H: Push: hívást kértek
+  H->>DB: start_call (hang vagy videó)
+  DB-->>N: DB webhook (ringing)
+  N-->>A: Push: a host hív
+  A->>DB: accept_call
+  H->>T: token kérés
+  A->>T: token kérés
+  T->>DB: jogosultság ellenőrzése
+  T-->>H: rövid életű token
+  T-->>A: rövid életű token
+  H->>LK: csatlakozás a szobához
+  A->>LK: csatlakozás a szobához
+  Note over A,H: Eltérő nyelvnél élő felirat az adatcsatornán
+  H->>DB: end_call (ended + időtartam)
+```
+
+- **Csengetés:** 45 másodperc. Ha senki nem veszi fel, `missed` lesz, rendszerüzenet jelenik meg, és az anonim visszahívást kérhet.
+- **Lezárt telefonon** a hívást csak push értesítés jelzi. Rendszerszintű csörgés (CallKit) az első verzióban nincs, lásd [Később](#15-később).
+- **Élő felirat** (csak eltérő nyelvnél):
+  1. A beszélő telefonja leírja a beszédet.
+  2. A szöveg a LiveKit adatcsatornán átmegy a másik félhez.
+  3. A hallgató telefonja lefordítja, és feliratként mutatja. Opcionálisan fel is olvassa.
+- A hívások időtartamából a dashboard számolja az **ingyenes keret fogyását**.
+
+---
+
+## 11. Admin dashboard
+
+A dashboard az appon belül, a rejtett staff területen van (`src/app/(staff)/admin/`). Csak az admin nyithatja meg, és csak 2FA után. A szekciókat a feature-ök **regisztrálják** (Registry minta), így a dashboard magától bővül.
+
+| Szekció                | Tartalom                                                                                                                                                 | Feladat       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Áttekintés             | Aktív hostok, anonim felhasználók, napi üzenetek, csoportok, hívásperc, nyitott jelentések. **Csak összesített számok, üzenettartalmat soha nem mutat**  | 9 (bővül: 27) |
+| Hostok                 | Meghívás e-mailben, profil, letiltás/újraaktiválás, 2FA visszaállítása, elérhetőség                                                                      | 9, 26         |
+| Alkalmazás-beállítások | Meghívókód lejárata és limitje, rate limit, médiakorlátok, foglalt nevek, ÁSZF/adatvédelem linkek, közlemény-sáv, karbantartási mód, max. üzenetmegőrzés | 9, 24         |
+| Napló                  | Ki, mit, mikor módosított (régi → új érték)                                                                                                              | 9             |
+| Adomány                | Mód (link / IBAN / kikapcsolva), validáció, előnézet                                                                                                     | 25            |
+| Hívások                | Be/ki, videó engedélyezése, max. hívásidő, híváskérési várakozási idő, **havi keret fogyása (80%-nál figyelmeztetés)**                                   | 27            |
+| Moderáció              | Jelentések, anonim felhasználó letiltása, blokkolások, krízis-elérhetőségek (nyelvenként)                                                                | 29            |
+
+---
+
+## 12. Ütemterv
+
+A feladatok **egymásra épülnek**, ezért sorrendben haladj. Minden feladat egy git ág (branch).
+
+| #   | Git ág                            | Tartalom                                                                                                             |
+| --- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1   | `chore/project-setup`             | Expo SDK 58 projekt, TypeScript strict, ESLint/Prettier, env validáció, Jest, Husky + commitlint, git, opcionális CI |
+| 2   | `feature/design-system`           | Design tokenek, világos/sötét/rendszer téma, akcentus színek, alap UI komponensek, animációk                         |
+| 3   | `feature/i18n`                    | Többnyelvű felület (hu/en/de)                                                                                        |
+| 4   | `feature/settings-shell`          | Beállítások képernyő: téma, szín, nyelv, Névjegy; mentés                                                             |
+| 5   | `feature/supabase-setup`          | Supabase projekt (EU), CLI, helyi fejlesztői környezet, kliens, típusgenerálás                                       |
+| 6   | `feature/database-schema`         | Alap séma, RLS, RPC-k, egyetlen admin, app_settings, audit_log, Storage szabályok, pgTAP tesztek                     |
+| 7   | `feature/auth-anonymous`          | Anonim munkamenet, onboarding (álnév 🎲 vagy saját név), névváltoztatás                                              |
+| 8   | `feature/auth-staff`              | Rejtett belépés, e-mail + jelszó, TOTP 2FA, szerepkör szerinti navigáció                                             |
+| 9   | `feature/admin-dashboard`         | Dashboard váz + regiszter: Áttekintés, Hostok, Alkalmazás-beállítások, Napló                                         |
+| 10  | `feature/host-directory`          | Hostlista, hostprofil, beszélgetés indítása                                                                          |
+| 11  | `feature/chat-core`               | Beszélgetéslista, chat képernyő, szöveg + emoji, valós idejű frissítés, lapozás, olvasottság                         |
+| 12  | `feature/chat-presence-reactions` | Gépelésjelző, online állapot, emoji reakciók                                                                         |
+| 13  | `feature/chat-media`              | Kép és videó küldése, tömörítés, nézegető                                                                            |
+| 14  | `feature/offline-queue`           | Offline üzenetsor automatikus újraküldéssel                                                                          |
+| 15  | `feature/quick-replies`           | Gyors válasz sablonok hostoknak                                                                                      |
+| 16  | `feature/groups`                  | Csoportok, meghívó + kód, csatlakozás, csoportos chat                                                                |
+| 17  | `chore/dev-build`                 | Saját fejlesztői build (EAS): az ML Kithez, a pushhoz és a hívásokhoz kell                                           |
+| 18  | `chore/e2e-maestro`               | Végponttól végpontig tartó (E2E) tesztek Maestróval                                                                  |
+| 19  | `feature/push-notifications`      | Push értesítések, deep link, értesítési beállítások                                                                  |
+| 20  | `feature/translation`             | Fordítás (TranslationPolicy, ML Kit, cache, modellkezelés)                                                           |
+| 21  | `spike/call-translation`          | **Próba (PoC):** hívás + beszédfelismerés egyszerre. Döntési dokumentum (ADR)                                        |
+| 22  | `feature/app-lock`                | Biometrikus/PIN app-zár                                                                                              |
+| 23  | `feature/anon-recovery`           | Helyreállító kód eszközváltáshoz                                                                                     |
+| 24  | `feature/message-retention`       | Eltűnő üzenetek, automatikus törlés                                                                                  |
+| 25  | `feature/donations`               | Adományozás + dashboard „Adomány” szekció                                                                            |
+| 26  | `feature/host-availability`       | Hostok heti beosztása, szabadság, „nem elérhető” üzenet (kiégés ellen)                                               |
+| 27  | `feature/calls-livekit`           | 1:1 hang- és videóhívás + dashboard „Hívások” szekció                                                                |
+| 28  | `feature/call-live-translation`   | Élő, lefordított felirat hívás közben                                                                                |
+| 29  | `feature/safety-moderation`       | Blokkolás, jelentés, krízis-elérhetőségek, ÁSZF, korhatár + dashboard „Moderáció”                                    |
+| 30  | `feature/web-admin`               | Az admin dashboard webes változata                                                                                   |
+| 31  | `chore/release`                   | Ikonok, splash, áruházi kiadás, hibafigyelés (Sentry)                                                                |
+
+---
+
+## 13. Git munkafolyamat
+
+**GitHub Flow** szerint dolgozunk, ez a legegyszerűbb bevált módszer:
+
+1. A `main` ág **mindig működő** állapotban van.
+2. Minden feladathoz új ág a `main`-ből: `git switch -c feature/xyz`.
+3. Kis, logikus lépésenként commitolsz.
+4. Ha kész és minden ellenőrzés zöld: összefésülöd a `main`-be (merge vagy pull request), majd törlöd az ágat.
+
+**Ágnevek:**
+
+| Előtag     | Mire?                             |
+| ---------- | --------------------------------- |
+| `feature/` | Új funkció                        |
+| `fix/`     | Hibajavítás                       |
+| `chore/`   | Karbantartás, eszközök, beállítás |
+| `spike/`   | Időkeretes kísérlet, próba        |
+
+**Commit üzenetek: Conventional Commits.** Formátum: `típus: rövid leírás`. A típus angol, a leírás lehet magyar, kisbetűvel kezdve.
+
+```text
+feat: hostlista képernyő
+fix: üres üzenet ne legyen küldhető
+chore: eslint és prettier beállítása
+docs: architektúra dokumentáció frissítése
+test: TranslationPolicy unit tesztek
+refactor: üzenetküldés kiszervezése use case-be
+```
+
+A formátumot egy git hook (commitlint) automatikusan ellenőrzi. Hibás üzenetnél a commit nem jön létre.
+
+---
+
+## 14. Kockázatok
+
+| Kockázat                                                                                                                                                   | Kezelés                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Élő hívásfordítás:** a hívás és a beszédfelismerés egyszerre használja a mikrofont (iOS/Android ütközés lehetséges). Csak eltérő nyelvű hívásoknál érint | A 21. feladat (spike) előre kipróbálja. Tartalék lehetőségek: Whisper; felirat csak a működő platformon; lefordított szöveges chatpanel hívás közben                                        |
+| **LiveKit ingyenes keret** (kb. 40 óra 1:1 videó havonta; a pontos számot a 27. feladatban ellenőrizzük)                                                   | Keretfigyelés a dashboardon, max. hívásidő. Ha kinőjük: fizetős csomag vagy saját EU-s LiveKit szerver (csak konfigurációs váltás)                                                          |
+| **GDPR:** a lelki tartalom egészségügyi adatnak minősülhet. A hívások médiaforgalma a LiveKit infrastruktúráján megy át                                    | EU régió, adattakarékosság, megőrzési idő, törlési jog, adatfeldolgozói szerződés, adatvédelmi tájékoztató, E2EE                                                                            |
+| **Lezárt telefonon nincs csörgés**                                                                                                                         | Push értesítés, „nem fogadott hívás” rendszerüzenet, visszahívás kérése                                                                                                                     |
+| **Adó:** a központi számlára érkező adomány adóköteles lehet                                                                                               | Indulás előtt könyvelő, vagy egyesület/alapítvány számlája                                                                                                                                  |
+| **Szakmai keretezés:** az app nem terápia                                                                                                                  | Jól látható nyilatkozat és krízisvonal: 116-123 (lelki elsősegély), 112                                                                                                                     |
+| **Apple App Review**                                                                                                                                       | 2.3.1: a rejtett belépést és egy demó fiókot meg kell adni a review megjegyzésekben. 3.1.1: az adomány IAP-ot kívánhat (ezért cserélhető Strategy). 1.2: kötelező a jelentés és a blokkolás |
+| **Supabase ingyenes csomag:** 1 hét inaktivitás után szünetel; 500 MB adatbázis, 1 GB tárhely, 50 MB fájlkorlát                                            | Éles induláskor Pro csomag (25 USD/hó)                                                                                                                                                      |
+| **Windows:** nincs iOS szimulátor                                                                                                                          | Android emulátor + telefon; iOS-t EAS felhőbuildből (Apple Developer fiók: 99 USD/év)                                                                                                       |
+| **Staff kijelentkezés megosztott eszközön**                                                                                                                | Új anonim identitás jön létre (a helyreállító kóddal visszaállítható)                                                                                                                       |
+
+---
+
+## 15. Később
+
+Nem része a jelenlegi ütemtervnek, de az architektúra felkészül rá:
+
+- Rendszerszintű csörgő hívás (CallKit / ConnectionService + VoIP push).
+- Saját EU-s LiveKit szerver.
+- Csoportos hívás.
+
+---
+
+## Szójegyzék
+
+| Fogalom                       | Jelentés                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **ADR**                       | _Architecture Decision Record_: rövid dokumentum egy fontos döntésről (mit, miért, milyen következménnyel) |
+| **Clean Architecture**        | Rétegekre bontott kód, ahol az üzleti logika független a keretrendszertől                                  |
+| **Conventional Commits**      | Szabványos commit üzenet formátum (`feat: ...`, `fix: ...`)                                                |
+| **DI (Dependency Injection)** | A függőségeket kívülről adjuk át, nem a kód hozza létre őket. Így cserélhetők és tesztelhetők              |
+| **E2EE**                      | Végponttól végpontig titkosítás: csak a két fél tudja visszafejteni                                        |
+| **Edge Function**             | Kis szerveroldali függvény a Supabase-ben (Deno/TypeScript)                                                |
+| **Expo Router**               | Fájlalapú navigáció: a `src/app/` mappa fájljai lesznek a képernyők                                        |
+| **JWT / token**               | Aláírt digitális belépőjegy, ami igazolja, ki vagy, és mihez van jogod                                     |
+| **Migráció**                  | Verziózott SQL fájl, ami lépésenként építi fel az adatbázist                                               |
+| **ML Kit**                    | A Google eszközön futó gépi tanulási könyvtára (fordítás, nyelvfelismerés)                                 |
+| **pgTAP**                     | Tesztkeretrendszer Postgreshez. Ezzel ellenőrizzük az RLS szabályokat                                      |
+| **Push értesítés**            | A telefonra küldött értesítés, akkor is, ha az app nincs megnyitva                                         |
+| **Realtime**                  | Valós idejű adatküldés (új üzenet azonnal megjelenik)                                                      |
+| **RLS**                       | _Row Level Security_: az adatbázis soronként ellenőrzi, ki mit láthat és módosíthat                        |
+| **RPC**                       | Szerveroldali függvény, amit az app név szerint hív meg                                                    |
+| **SFU**                       | Médiaszerver, ami továbbítja a hívás hang- és videófolyamait                                               |
+| **Spike**                     | Rövid, időkeretes kísérlet egy bizonytalan technikai kérdés eldöntésére                                    |
+| **STT / TTS**                 | Beszédből szöveg (_speech-to-text_) / szövegből beszéd (_text-to-speech_)                                  |
+| **TURN**                      | Közvetítő szerver hívásokhoz, ha a két eszköz nem tud közvetlenül kapcsolódni                              |
+| **WebRTC**                    | Szabványos technológia valós idejű hang- és videókapcsolathoz                                              |
+| **2FA / TOTP**                | Kétlépcsős azonosítás: a jelszó mellé egy hitelesítő app (pl. Google Authenticator) 6 jegyű kódja is kell  |

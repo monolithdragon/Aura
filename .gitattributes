@@ -1,0 +1,13 @@
+# Minden szövegfájl LF sorvéggel kerüljön a tárolóba (Windowson is)
+* text=auto eol=lf
+
+# Bináris fájlok – ezekhez a git ne nyúljon
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.mp4 binary
