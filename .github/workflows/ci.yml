@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Függőségek telepítése
+        run: npm ci
+
+      - name: Típusellenőrzés
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Formázás ellenőrzése
+        run: npm run format:check
+
+      - name: Tesztek
+        run: npm test -- --ci

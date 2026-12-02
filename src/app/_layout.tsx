@@ -1,18 +1,16 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { env } from '@/core/config/env';
+import { createLogger } from '@/core/logger/logger';
 
-SplashScreen.preventAutoHideAsync();
+const logger = createLogger('RootLayout');
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
+logger.info('Az alkalmazás elindult', { appEnv: env.EXPO_PUBLIC_APP_ENV });
+
+/**
+ * Gyökér elrendezés – minden képernyő ebbe ágyazódik.
+ * Később ide kerülnek a globális providerek (téma, nyelv, adatlekérés, DI).
+ */
+export default function RootLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
 }
