@@ -1276,7 +1276,7 @@ Akkor vagy kész, ha **minden** pont teljesül:
 - [x] A `.env` **nincs** a gitben (`git ls-files .env` üres kimenetet ad), a `.env.example` benne van.
 - [x] A `src/` mappában a `core`, `features`, `infrastructure`, `shared` és `types` mappák és a README-k megvannak.
 - [x] A `src/app/` mappában **csak** útvonal-fájlok vannak (`_layout.tsx`, `index.tsx`).
-- [ ] Az ág be van olvasztva a `main`-be, és törölve van.
+- [x] Az ág be van olvasztva a `main`-be, és törölve van.
 
 ---
 
