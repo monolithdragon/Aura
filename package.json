@@ -29,14 +29,18 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.9",
+    "husky": "^9.1.7",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3"
   },
@@ -51,7 +55,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "validate": "npm run typecheck && npm run lint && npm run format:check && npm test"
+    "validate": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "prepare": "husky"
   },
   "private": true,
   "jest": {
@@ -59,5 +64,14 @@
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     }
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
   }
 }
