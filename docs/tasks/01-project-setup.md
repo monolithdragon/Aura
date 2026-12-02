@@ -1264,18 +1264,18 @@ jobs:
 
 Akkor vagy kész, ha **minden** pont teljesül:
 
-- [ ] `npx expo start -c` → az app fut emulátoron vagy Expo Go-ban, és az **„Aura”** kezdőképernyő látszik.
-- [ ] A terminálban megjelenik: `[INFO] [RootLayout] Az alkalmazás elindult`.
-- [ ] Hibás `.env` értéknél az app érthető hibaüzenettel leáll (kipróbáltad, majd visszaállítottad).
-- [ ] `npm run typecheck`: nincs hiba.
-- [ ] `npm run lint`: nincs hiba.
-- [ ] `npm run format:check`: minden fájl formázott.
-- [ ] `npm test`: 8 teszt, mind sikeres.
-- [ ] `npm run validate`: végig zöld.
-- [ ] Egy szabálytalan commit üzenetet a hook **elutasít**.
-- [ ] A `.env` **nincs** a gitben (`git ls-files .env` üres kimenetet ad), a `.env.example` benne van.
-- [ ] A `src/` mappában a `core`, `features`, `infrastructure`, `shared` és `types` mappák és a README-k megvannak.
-- [ ] A `src/app/` mappában **csak** útvonal-fájlok vannak (`_layout.tsx`, `index.tsx`).
+- [x] `npx expo start -c` → az app fut emulátoron vagy Expo Go-ban, és az **„Aura”** kezdőképernyő látszik.
+- [x] A terminálban megjelenik: `[INFO] [RootLayout] Az alkalmazás elindult`.
+- [x] Hibás `.env` értéknél az app érthető hibaüzenettel leáll (kipróbáltad, majd visszaállítottad).
+- [x] `npm run typecheck`: nincs hiba.
+- [x] `npm run lint`: nincs hiba.
+- [x] `npm run format:check`: minden fájl formázott.
+- [x] `npm test`: 8 teszt, mind sikeres.
+- [x] `npm run validate`: végig zöld.
+- [x] Egy szabálytalan commit üzenetet a hook **elutasít**.
+- [x] A `.env` **nincs** a gitben (`git ls-files .env` üres kimenetet ad), a `.env.example` benne van.
+- [x] A `src/` mappában a `core`, `features`, `infrastructure`, `shared` és `types` mappák és a README-k megvannak.
+- [x] A `src/app/` mappában **csak** útvonal-fájlok vannak (`_layout.tsx`, `index.tsx`).
 - [ ] Az ág be van olvasztva a `main`-be, és törölve van.
 
 ---
