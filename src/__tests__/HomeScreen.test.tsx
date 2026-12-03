@@ -10,4 +10,10 @@ describe('HomeScreen', () => {
     expect(screen.getByText('Aura')).toBeTruthy();
     expect(screen.getByText('Itt mindig meghallgatnak.')).toBeTruthy();
   });
+
+  it('angol nyelven angolul jelenik meg', async () => {
+    await renderWithProviders(<HomeScreen />, { language: 'en' });
+
+    expect(screen.getByText('Someone here always listens.')).toBeTruthy();
+  });
 });

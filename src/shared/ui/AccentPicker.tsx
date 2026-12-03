@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import {
   ACCENTS,
   type AccentName,
@@ -9,15 +10,6 @@ import {
   useThemedStyles,
 } from '@/shared/theme';
 
-/** TODO(3. feladat): a neveket fordítási kulcsokra cseréljük. */
-const ACCENT_LABELS: Record<AccentName, string> = {
-  violet: 'Ibolya',
-  blue: 'Kék',
-  teal: 'Türkiz',
-  rose: 'Rózsa',
-  amber: 'Borostyán',
-};
-
 export type AccentPickerProps = {
   value: AccentName;
   onChange: (accent: AccentName) => void;
@@ -25,11 +17,16 @@ export type AccentPickerProps = {
 
 /** Színminták az akcentus szín kiválasztásához. A kiválasztottat gyűrű jelzi. */
 export function AccentPicker({ value, onChange }: AccentPickerProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Akcentus szín" style={styles.row}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('theme.accentLabel')}
+      style={styles.row}
+    >
       {ACCENTS.map((accent) => {
         const selected = accent === value;
         // A minta az aktuális (világos/sötét) témában mutatja az adott akcentust
@@ -38,7 +35,7 @@ export function AccentPicker({ value, onChange }: AccentPickerProps) {
           <Pressable
             key={accent}
             accessibilityRole="radio"
-            accessibilityLabel={ACCENT_LABELS[accent]}
+            accessibilityLabel={t(`theme.accents.${accent}`)}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(accent)}
             style={[styles.ring, selected && styles.ringSelected]}
