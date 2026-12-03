@@ -3,6 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import {
+  LANGUAGE_NAMES,
+  type LanguagePreference,
+  SUPPORTED_LANGUAGES,
+  useLanguage,
+  useLanguageStore,
+  useTranslation,
+} from '@/shared/i18n';
+import {
   type ColorTokens,
   type Theme,
   type ThemeMode,
@@ -19,16 +27,13 @@ import {
   Card,
   Screen,
   SegmentedControl,
-  type SegmentedOption,
   TextField,
 } from '@/shared/ui';
 
-// TODO(3. feladat): a feliratokat fordítási kulcsokra cseréljük.
-const MODE_OPTIONS: readonly SegmentedOption<ThemeMode>[] = [
-  { value: 'system', label: 'Rendszer' },
-  { value: 'light', label: 'Világos' },
-  { value: 'dark', label: 'Sötét' },
-];
+// ⚠️ Modul szinten csak az ÉRTÉKEK listája áll. A feliratot a komponens rakja hozzá a t()-vel,
+// mert az itt kiszámolt szöveg az import pillanatában „befagyna”, és nem követné a nyelvváltást.
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
+const LANGUAGE_PREFERENCES: readonly LanguagePreference[] = ['system', ...SUPPORTED_LANGUAGES];
 
 const TYPOGRAPHY_VARIANTS: readonly TypographyVariant[] = [
   'display',
@@ -40,6 +45,7 @@ const TYPOGRAPHY_VARIANTS: readonly TypographyVariant[] = [
   'caption',
 ];
 
+/** Minta-álnevek az avatarokhoz (adat, nem felirat – ezért nem fordítjuk). */
 const SAMPLE_NAMES = [
   'Csendes Bagoly',
   'Mosolygó Napraforgó',
@@ -48,17 +54,24 @@ const SAMPLE_NAMES = [
   'Kíváncsi Róka',
 ];
 
+const MIN_NAME_LENGTH = 3;
+const MAX_NAME_LENGTH = 24;
+
 /**
  * Fejlesztői „kirakat”: minden alap komponens és szín egy helyen,
- * hogy téma- és akcentusváltáskor egyszerre lásd az összeset.
+ * hogy téma-, akcentus- és nyelvváltáskor egyszerre lásd az összeset.
  */
 export function DesignShowcaseScreen() {
+  const { t } = useTranslation();
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
   const accent = useThemeStore((state) => state.accent);
   const setAccent = useThemeStore((state) => state.setAccent);
+  const language = useLanguage();
+  const languagePreference = useLanguageStore((state) => state.preference);
+  const setLanguagePreference = useLanguageStore((state) => state.setPreference);
 
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -72,60 +85,90 @@ export function DesignShowcaseScreen() {
     return () => clearTimeout(timer);
   }, [loading]);
 
+  const modeOptions = THEME_MODES.map((value) => ({ value, label: t(`theme.mode.${value}`) }));
+
+  // Többes szám: a `count` alapján választ a tooShort_one és a tooShort_other közül
+  const missing = MIN_NAME_LENGTH - name.trim().length;
   const nameError =
-    name.length > 0 && name.trim().length < 3 ? 'Legalább 3 karakter legyen.' : undefined;
+    name.length > 0 && missing > 0
+      ? t('showcase.username.tooShort', { count: missing })
+      : undefined;
 
   return (
     <Screen scroll>
-      <AppText variant="display">Design system</AppText>
-      <AppText color="textSecondary">
-        Fejlesztői nézet: az alap komponensek az aktuális témában.
-      </AppText>
+      <AppText variant="display">{t('showcase.title')}</AppText>
+      <AppText color="textSecondary">{t('showcase.subtitle')}</AppText>
 
-      <Section title="Téma" index={0}>
+      <Section title={t('showcase.sections.theme')} index={0}>
         <SegmentedControl
-          accessibilityLabel="Téma"
-          options={MODE_OPTIONS}
+          accessibilityLabel={t('theme.label')}
+          options={modeOptions}
           value={mode}
           onChange={setMode}
         />
         <AccentPicker value={accent} onChange={setAccent} />
         <AppText variant="caption" color="textSecondary">
-          Aktív: {theme.scheme} / {theme.accent}
+          {t('showcase.active', {
+            scheme: t(`theme.mode.${theme.scheme}`),
+            accent: t(`theme.accents.${theme.accent}`),
+            language: LANGUAGE_NAMES[language],
+          })}
         </AppText>
       </Section>
 
-      <Section title="Tipográfia" index={1}>
+      <Section title={t('showcase.sections.language')} index={1}>
+        {/* Gombsor: 4 lehetőség egy SegmentedControlban keskeny telefonon nem férne ki */}
+        <View style={styles.row}>
+          {LANGUAGE_PREFERENCES.map((value) => (
+            <Button
+              key={value}
+              title={value === 'system' ? t('language.system') : LANGUAGE_NAMES[value]}
+              variant={value === languagePreference ? 'primary' : 'secondary'}
+              onPress={() => setLanguagePreference(value)}
+            />
+          ))}
+        </View>
+      </Section>
+
+      <Section title={t('showcase.sections.typography')} index={2}>
         {TYPOGRAPHY_VARIANTS.map((variant) => (
           <AppText key={variant} variant={variant}>
-            {variant} – Árvíztűrő tükörfúrógép
+            {`${variant} – ${t('showcase.typographySample')}`}
           </AppText>
         ))}
       </Section>
 
-      <Section title="Gombok" index={2}>
-        <Button title="Mentés" loading={loading} onPress={() => setLoading(true)} />
-        <Button title="Másodlagos" variant="secondary" />
-        <Button title="Szerény (ghost)" variant="ghost" />
-        <Button title="Törlés" variant="danger" />
-        <Button title="Letiltva" disabled />
-        <Button title="Teljes szélesség, nagy" size="lg" fullWidth />
+      <Section title={t('showcase.sections.buttons')} index={3}>
+        <Button
+          title={t('showcase.buttons.save')}
+          loading={loading}
+          onPress={() => setLoading(true)}
+        />
+        <Button title={t('showcase.buttons.secondary')} variant="secondary" />
+        <Button title={t('showcase.buttons.ghost')} variant="ghost" />
+        <Button title={t('showcase.buttons.delete')} variant="danger" />
+        <Button title={t('showcase.buttons.disabled')} disabled />
+        <Button title={t('showcase.buttons.fullWidth')} size="lg" fullWidth />
       </Section>
 
-      <Section title="Beviteli mező" index={3}>
+      <Section title={t('showcase.sections.textField')} index={4}>
         <TextField
-          label="Felhasználónév"
-          placeholder="pl. Csendes Bagoly"
+          label={t('showcase.username.label')}
+          placeholder={t('showcase.username.placeholder')}
           value={name}
           onChangeText={setName}
           error={nameError}
-          helperText="3–24 karakter"
+          helperText={t('showcase.username.helper', {
+            min: MIN_NAME_LENGTH,
+            max: MAX_NAME_LENGTH,
+          })}
+          maxLength={MAX_NAME_LENGTH}
           autoCapitalize="none"
           autoCorrect={false}
         />
       </Section>
 
-      <Section title="Avatarok" index={4}>
+      <Section title={t('showcase.sections.avatars')} index={5}>
         <View style={styles.row}>
           {SAMPLE_NAMES.map((sample, i) => (
             <Avatar key={sample} name={sample} size={i === 0 ? 'lg' : i % 2 ? 'md' : 'sm'} />
@@ -133,7 +176,7 @@ export function DesignShowcaseScreen() {
         </View>
       </Section>
 
-      <Section title="Színek" index={5}>
+      <Section title={t('showcase.sections.colors')} index={6}>
         <View style={styles.swatches}>
           {(Object.keys(theme.colors) as (keyof ColorTokens)[]).map((key) => (
             <View key={key} style={styles.swatchItem}>

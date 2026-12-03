@@ -1,13 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { renderWithTheme } from '@/test-utils/renderWithTheme';
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 import { TextField } from './TextField';
 
 describe('TextField', () => {
   it('a címke alapján megtalálható, és továbbítja a beírt szöveget', async () => {
     const onChangeText = jest.fn();
-    await renderWithTheme(<TextField label="Felhasználónév" onChangeText={onChangeText} />);
+    await renderWithProviders(<TextField label="Felhasználónév" onChangeText={onChangeText} />);
 
     await fireEvent.changeText(screen.getByLabelText('Felhasználónév'), 'Bagoly');
 
@@ -15,7 +15,7 @@ describe('TextField', () => {
   });
 
   it('hibánál a hibaüzenetet mutatja a segítő szöveg helyett', async () => {
-    await renderWithTheme(
+    await renderWithProviders(
       <TextField label="Felhasználónév" helperText="3–24 karakter" error="Túl rövid" />,
     );
 

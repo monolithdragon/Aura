@@ -1,27 +1,26 @@
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
+import { useTranslation } from '@/shared/i18n';
 import { type Theme, useThemedStyles } from '@/shared/theme';
 import { AppText, Button, Screen } from '@/shared/ui';
 
-/**
- * Ideiglenes kezdőképernyő.
- * TODO(3. feladat): a szövegeket fordítási kulcsokra cseréljük.
- */
+/** Ideiglenes kezdőképernyő (a 7. feladatban az onboarding váltja fel). */
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
 
   return (
     <Screen style={styles.container}>
       <AppText variant="display" color="accent">
-        Aura
+        {t('common.appName')}
       </AppText>
-      <AppText color="textSecondary">Itt mindig meghallgatnak.</AppText>
+      <AppText color="textSecondary">{t('home.tagline')}</AppText>
 
       {/* Csak fejlesztés közben látszik */}
       {__DEV__ ? (
         <Button
-          title="Design system"
+          title={t('home.designSystem')}
           variant="secondary"
           onPress={() => router.push('/design-system')}
           style={styles.devButton}
