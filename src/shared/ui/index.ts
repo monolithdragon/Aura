@@ -1,0 +1,13 @@
+// Az alap UI komponensek – kívülről mindig innen importálj: import { Button } from '@/shared/ui';
+export { AccentPicker, type AccentPickerProps } from './AccentPicker';
+export { AppText, type AppTextProps, type TextColor } from './AppText';
+export { Avatar, type AvatarProps, type AvatarSize } from './Avatar';
+export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export { Card, type CardProps } from './Card';
+export { Screen, type ScreenProps } from './Screen';
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from './SegmentedControl';
+export { TextField, type TextFieldProps } from './TextField';
