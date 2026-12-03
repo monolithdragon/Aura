@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { renderWithTheme } from '@/test-utils/renderWithTheme';
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 import { DEFAULT_ACCENT, DEFAULT_THEME_MODE } from './theme';
 import { useThemeStore } from './themeStore';
@@ -21,14 +21,14 @@ describe('ThemeProvider', () => {
   it('a választott témát és akcentust adja tovább', async () => {
     useThemeStore.setState({ mode: 'dark', accent: 'teal' });
 
-    await renderWithTheme(<ThemeProbe />);
+    await renderWithProviders(<ThemeProbe />);
 
     expect(screen.getByText('dark:teal')).toBeTruthy();
   });
 
   it('váltáskor azonnal frissül', async () => {
     useThemeStore.setState({ mode: 'light' });
-    await renderWithTheme(<ThemeProbe />);
+    await renderWithProviders(<ThemeProbe />);
     expect(screen.getByText('light:violet')).toBeTruthy();
 
     await act(() => {

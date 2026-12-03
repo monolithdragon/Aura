@@ -11,7 +11,7 @@ export function useTheme(): Theme {
   if (!theme) {
     throw new Error(
       'useTheme(): hiányzik a ThemeProvider. Tedd a komponenst a <ThemeProvider> alá ' +
-        '(az appban a src/app/_layout.tsx, tesztben a renderWithTheme gondoskodik róla).',
+        '(az appban a src/app/_layout.tsx, tesztben a renderWithProviders gondoskodik róla).',
     );
   }
   return theme;

@@ -1,11 +1,11 @@
 import { screen } from '@testing-library/react-native';
 
 import HomeScreen from '@/app/index';
-import { renderWithTheme } from '@/test-utils/renderWithTheme';
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 describe('HomeScreen', () => {
   it('megjeleníti az alkalmazás nevét és szlogenjét', async () => {
-    await renderWithTheme(<HomeScreen />);
+    await renderWithProviders(<HomeScreen />);
 
     expect(screen.getByText('Aura')).toBeTruthy();
     expect(screen.getByText('Itt mindig meghallgatnak.')).toBeTruthy();
