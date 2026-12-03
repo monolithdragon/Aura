@@ -2576,17 +2576,17 @@ Több feature által használt, **üzleti logikától mentes** építőelemek:
 
 Akkor vagy kész, ha **minden** pont teljesül:
 
-- [ ] `npx expo start -c` → a kezdőképernyőn az **„Aura”** az akcentus színben látszik, és van **„Design system”** gomb.
-- [ ] A kirakatban a _Világos_ / _Sötét_ / _Rendszer_ váltás azonnal átszínez mindent, az állapotsort is.
-- [ ] _Rendszer_ módban az app követi a telefon sötét mód beállítását.
-- [ ] Mind az 5 akcentus kiválasztható, és a gombok, a kijelölés és a fókuszkeret színe követi.
-- [ ] A gombok megnyomáskor „besüppednek”, a _Mentés_ töltés jelzőt mutat, a _Letiltva_ nem reagál.
-- [ ] A beviteli mező fókuszkerete animál, rövid névnél piros hibaüzenet jelenik meg.
-- [ ] Legnagyobb rendszer-betűméretnél sem esik szét a kirakat.
-- [ ] A kontrasztteszt elbukik, ha rontasz egy színen (kipróbáltad, majd visszaállítottad).
-- [ ] Egy ideiglenes `'#FF0000'` színkódra az `npm run lint` hibát jelez (kipróbáltad, majd törölted a fájlt).
-- [ ] A `src/` alatt a `palette.ts`-en és a teszteken kívül **nincs** színkód.
-- [ ] `npm run validate`: végig zöld, `Tests: 48 passed, 48 total` (9 tesztfájl).
+- [x] `npx expo start -c` → a kezdőképernyőn az **„Aura”** az akcentus színben látszik, és van **„Design system”** gomb.
+- [x] A kirakatban a _Világos_ / _Sötét_ / _Rendszer_ váltás azonnal átszínez mindent, az állapotsort is.
+- [x] _Rendszer_ módban az app követi a telefon sötét mód beállítását.
+- [x] Mind az 5 akcentus kiválasztható, és a gombok, a kijelölés és a fókuszkeret színe követi.
+- [x] A gombok megnyomáskor „besüppednek”, a _Mentés_ töltés jelzőt mutat, a _Letiltva_ nem reagál.
+- [x] A beviteli mező fókuszkerete animál, rövid névnél piros hibaüzenet jelenik meg.
+- [x] Legnagyobb rendszer-betűméretnél sem esik szét a kirakat.
+- [x] A kontrasztteszt elbukik, ha rontasz egy színen (kipróbáltad, majd visszaállítottad).
+- [x] Egy ideiglenes `'#FF0000'` színkódra az `npm run lint` hibát jelez (kipróbáltad, majd törölted a fájlt).
+- [x] A `src/` alatt a `palette.ts`-en és a teszteken kívül **nincs** színkód.
+- [x] `npm run validate`: végig zöld, `Tests: 48 passed, 48 total` (9 tesztfájl).
 - [ ] A CI zöld a Pull Requesten.
 - [ ] Az ág be van olvasztva a `main`-be, és helyben törölve van.
 
