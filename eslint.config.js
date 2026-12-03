@@ -8,6 +8,15 @@ const NO_HARDCODED_COLORS_MESSAGE =
   'Ne égess be színt! Használd a téma színeit (theme.colors.*). ' +
   'Új nyers színt csak a src/shared/theme/palette.ts-be vehetsz fel.';
 
+/** A beégetett feliratok tiltása: minden szöveg a fordításokból jöjjön (t('...')). */
+const NO_HARDCODED_TEXT_MESSAGE =
+  'Ne égess be feliratot! Vedd fel a szöveget a src/shared/i18n/locales/hu.ts-be ' +
+  "(és az en.ts-be, de.ts-be), majd használd így: t('kulcs').";
+
+/** Azok a propok, amelyek a felhasználónak megjelenő (vagy felolvasott) szöveget kapnak. */
+const TEXT_PROPS =
+  '/^(title|label|placeholder|helperText|error|accessibilityLabel|accessibilityHint)$/';
+
 module.exports = defineConfig([
   expoConfig,
   // Kikapcsolja a formázási szabályokat – azt a Prettier végzi
@@ -29,7 +38,10 @@ module.exports = defineConfig([
     },
   },
   {
-    // Színek csak a palettában lehetnek (a tesztek kivételek: ott ellenőrzünk velük)
+    // Színek csak a palettában, feliratok csak a fordításokban lehetnek.
+    // (A tesztek kivételek: ott ezekkel ellenőrzünk.)
+    // ⚠️ Mindkét tiltás EGY szabályban van: ha két külön blokk állítaná a
+    // no-restricted-syntax-et, a második felülírná az elsőt.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/shared/theme/palette.ts', '**/*.test.ts', '**/*.test.tsx'],
     rules: {
@@ -42,6 +54,19 @@ module.exports = defineConfig([
         {
           selector: 'Literal[value=/^(rgb|hsl)a?[(]/]',
           message: NO_HARDCODED_COLORS_MESSAGE,
+        },
+        {
+          // Betűt tartalmazó szöveg közvetlenül a JSX-ben: <AppText>Mentés</AppText>
+          selector: 'JSXText[value=/[A-Za-zÀ-ž]/]',
+          message: NO_HARDCODED_TEXT_MESSAGE,
+        },
+        {
+          // Szöveg egy feliratot kapó propban: title="Mentés" vagy title={'Mentés'}.
+          // A „>” KÖZVETLEN gyereket jelent, így a t('kulcs') kulcsa nem számít hibának.
+          selector:
+            `JSXAttribute[name.name=${TEXT_PROPS}] > Literal[value=/[A-Za-zÀ-ž]/], ` +
+            `JSXAttribute[name.name=${TEXT_PROPS}] > JSXExpressionContainer > Literal[value=/[A-Za-zÀ-ž]/]`,
+          message: NO_HARDCODED_TEXT_MESSAGE,
         },
       ],
     },
