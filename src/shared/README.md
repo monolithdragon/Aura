@@ -2,9 +2,9 @@
 
 Több feature által használt, **üzleti logikától mentes** építőelemek:
 
-- `theme/` – design tokenek, világos/sötét/rendszer téma, akcentus színek (`useTheme`, `useThemedStyles`) – 2. feladat
-- `ui/` – alap komponensek: `AppText`, `Screen`, `Button`, `Card`, `TextField`, `Avatar`, `SegmentedControl`, `AccentPicker` – 2. feladat
-- `i18n/` – többnyelvűség (hu/en/de): fordítások, nyelvválasztás (`useTranslation`, `useLanguage`) – 3. feladat
+- `theme/` – design tokenek, világos/sötét/rendszer téma, akcentus színek (`useTheme`, `useThemedStyles`); a választás a telefonra mentődik – 2., 4. feladat
+- `ui/` – alap komponensek: `AppText`, `Screen`, `Button`, `Card`, `TextField`, `Avatar`, `SegmentedControl`, `RadioList`, `AccentPicker`, `LanguagePicker` – 2., 4. feladat
+- `i18n/` – többnyelvűség (hu/en/de): fordítások, nyelvválasztás (`useTranslation`, `useLanguage`); a választás a telefonra mentődik – 3., 4. feladat
 - `lib/` – apró segédfüggvények
 
 **Szabályok:**
