@@ -39,7 +39,8 @@
           "supportedLocales": ["hu", "en", "de"],
           "supportsRTL": false
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
