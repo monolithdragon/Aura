@@ -10,8 +10,9 @@ import {
 import { shadow } from './palette';
 import { maxFontSizeMultiplier, minTouchSize, motion, radius, spacing, typography } from './tokens';
 
-/** A felhasználó választása: a rendszert követi, vagy fixen világos/sötét. */
-export type ThemeMode = 'system' | ColorScheme;
+/** A választható témamódok: a rendszert követi, vagy fixen világos/sötét. */
+export const THEME_MODES = ['system', 'light', 'dark'] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
 
 export const DEFAULT_THEME_MODE: ThemeMode = 'system';
 export const DEFAULT_ACCENT: AccentName = ACCENTS[0];

@@ -14,3 +14,12 @@ export function useLanguage(): Language {
   const deviceLanguages = useDeviceLanguages();
   return resolveLanguage(preference, deviceLanguages);
 }
+
+/**
+ * Az a nyelv, amelyet a „Rendszer” beállítás választana (a telefon nyelvéből),
+ * függetlenül attól, hogy a felhasználó most mit választott.
+ * A nyelvválasztó ezzel mutatja meg: „A telefon nyelvét követi (most: Magyar)”.
+ */
+export function useSystemLanguage(): Language {
+  return resolveLanguage('system', useDeviceLanguages());
+}

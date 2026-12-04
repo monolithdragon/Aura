@@ -23,7 +23,10 @@ export default function RootLayout() {
   );
 }
 
-/** A navigációs „verem” a téma hátterével (különben képernyőváltáskor fehér villanás látszana). */
+/**
+ * A navigációs „verem” a téma színeivel (különben képernyőváltáskor fehér villanás látszana).
+ * A fejléc alapból rejtett; a képernyők maguk kapcsolják be (pl. Beállítások).
+ */
 function ThemedStack() {
   const theme = useTheme();
   return (
@@ -31,6 +34,15 @@ function ThemedStack() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: theme.colors.background },
+        // A fejléc színei a témából jönnek, így sötét témában is sötét a fejléc
+        headerStyle: { backgroundColor: theme.colors.background },
+        headerTitleStyle: { color: theme.colors.text },
+        // A „vissza” nyíl színe
+        headerTintColor: theme.colors.accent,
+        // Ne legyen vonal/árnyék a fejléc alatt: a háttérrel egybeolvad
+        headerShadowVisible: false,
+        // iOS: csak a nyíl látszik, az előző képernyő neve nem
+        headerBackButtonDisplayMode: 'minimal',
       }}
     />
   );

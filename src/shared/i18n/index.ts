@@ -9,9 +9,10 @@ export {
   FALLBACK_LANGUAGE,
   type Language,
   LANGUAGE_NAMES,
+  LANGUAGE_PREFERENCES,
   type LanguagePreference,
   resolveLanguage,
   SUPPORTED_LANGUAGES,
 } from './languages';
 export { useLanguageStore } from './languageStore';
-export { useLanguage } from './useLanguage';
+export { useLanguage, useSystemLanguage } from './useLanguage';

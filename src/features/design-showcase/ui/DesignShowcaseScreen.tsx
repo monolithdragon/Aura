@@ -2,18 +2,11 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import {
-  LANGUAGE_NAMES,
-  type LanguagePreference,
-  SUPPORTED_LANGUAGES,
-  useLanguage,
-  useLanguageStore,
-  useTranslation,
-} from '@/shared/i18n';
+import { LANGUAGE_NAMES, useLanguage, useLanguageStore, useTranslation } from '@/shared/i18n';
 import {
   type ColorTokens,
+  THEME_MODES,
   type Theme,
-  type ThemeMode,
   type TypographyVariant,
   useTheme,
   useThemedStyles,
@@ -25,15 +18,11 @@ import {
   Avatar,
   Button,
   Card,
+  LanguagePicker,
   Screen,
   SegmentedControl,
   TextField,
 } from '@/shared/ui';
-
-// ⚠️ Modul szinten csak az ÉRTÉKEK listája áll. A feliratot a komponens rakja hozzá a t()-vel,
-// mert az itt kiszámolt szöveg az import pillanatában „befagyna”, és nem követné a nyelvváltást.
-const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
-const LANGUAGE_PREFERENCES: readonly LanguagePreference[] = ['system', ...SUPPORTED_LANGUAGES];
 
 const TYPOGRAPHY_VARIANTS: readonly TypographyVariant[] = [
   'display',
@@ -85,6 +74,7 @@ export function DesignShowcaseScreen() {
     return () => clearTimeout(timer);
   }, [loading]);
 
+  // ⚠️ A feliratot a komponensen belül, t()-vel rakjuk az értékek mellé (lásd 3. feladat)
   const modeOptions = THEME_MODES.map((value) => ({ value, label: t(`theme.mode.${value}`) }));
 
   // Többes szám: a `count` alapján választ a tooShort_one és a tooShort_other közül
@@ -117,17 +107,7 @@ export function DesignShowcaseScreen() {
       </Section>
 
       <Section title={t('showcase.sections.language')} index={1}>
-        {/* Gombsor: 4 lehetőség egy SegmentedControlban keskeny telefonon nem férne ki */}
-        <View style={styles.row}>
-          {LANGUAGE_PREFERENCES.map((value) => (
-            <Button
-              key={value}
-              title={value === 'system' ? t('language.system') : LANGUAGE_NAMES[value]}
-              variant={value === languagePreference ? 'primary' : 'secondary'}
-              onPress={() => setLanguagePreference(value)}
-            />
-          ))}
-        </View>
+        <LanguagePicker value={languagePreference} onChange={setLanguagePreference} />
       </Section>
 
       <Section title={t('showcase.sections.typography')} index={2}>

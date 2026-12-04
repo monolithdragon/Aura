@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { useTranslation } from '@/shared/i18n';
@@ -8,6 +8,7 @@ import { AppText, Button, Screen } from '@/shared/ui';
 /** Ideiglenes kezdőképernyő (a 7. feladatban az onboarding váltja fel). */
 export default function HomeScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -17,13 +18,20 @@ export default function HomeScreen() {
       </AppText>
       <AppText color="textSecondary">{t('home.tagline')}</AppText>
 
+      <Button
+        title={t('settings.title')}
+        variant="secondary"
+        onPress={() => router.push('/settings')}
+        style={styles.firstButton}
+      />
+
       {/* Csak fejlesztés közben látszik */}
       {__DEV__ ? (
         <Button
           title={t('home.designSystem')}
-          variant="secondary"
+          variant="ghost"
           onPress={() => router.push('/design-system')}
-          style={styles.devButton}
+          style={styles.button}
         />
       ) : null}
     </Screen>
@@ -37,8 +45,11 @@ const createStyles = (theme: Theme) =>
       justifyContent: 'center',
       gap: theme.spacing.sm,
     },
-    devButton: {
+    firstButton: {
       alignSelf: 'center',
       marginTop: theme.spacing.xl,
+    },
+    button: {
+      alignSelf: 'center',
     },
   });
