@@ -2,12 +2,18 @@ import { Stack } from 'expo-router';
 
 import { env } from '@/core/config/env';
 import { createLogger } from '@/core/logger/logger';
+import { logSupabaseDiagnostics } from '@/infrastructure/supabase/devDiagnostics';
 import { I18nProvider } from '@/shared/i18n';
 import { ThemeProvider, useTheme } from '@/shared/theme';
 
 const logger = createLogger('RootLayout');
 
 logger.info('Az alkalmazás elindult', { appEnv: env.EXPO_PUBLIC_APP_ENV });
+
+// Fejlesztés közben induláskor ellenőrizzük a backend-kapcsolatot (az eredmény a terminálban látszik)
+if (__DEV__) {
+  void logSupabaseDiagnostics();
+}
 
 /**
  * Gyökér elrendezés – minden képernyő ebbe ágyazódik.
