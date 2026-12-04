@@ -4,8 +4,10 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.1.0",
+    "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
@@ -13,6 +15,7 @@
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.34",
+    "expo-secure-store": "~58.0.3",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
@@ -47,6 +50,7 @@
     "jest-expo": "~58.0.16",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
+    "supabase": "3.5.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -61,6 +65,10 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "validate": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:status": "supabase status",
+    "db:types": "supabase gen types --lang=typescript --schema public > src/infrastructure/supabase/database.types.ts && prettier --write src/infrastructure/supabase/database.types.ts",
     "prepare": "husky"
   },
   "private": true,
@@ -79,7 +87,7 @@
       "eslint --fix",
       "prettier --write"
     ],
-    "*.{json,md,yml,yaml}": [
+    "*.{json,jsonc,md,yml,yaml}": [
       "prettier --write"
     ]
   }
