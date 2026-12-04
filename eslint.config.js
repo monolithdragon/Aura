@@ -22,7 +22,8 @@ module.exports = defineConfig([
   // Kikapcsolja a formázási szabályokat – azt a Prettier végzi
   prettierConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'coverage/*'],
+    // A generált fájlokat nem ellenőrizzük: azokat nem mi írjuk (npm run db:types)
+    ignores: ['dist/*', '.expo/*', 'coverage/*', 'src/infrastructure/supabase/database.types.ts'],
   },
   {
     rules: {
