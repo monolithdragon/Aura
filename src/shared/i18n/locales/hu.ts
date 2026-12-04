@@ -40,6 +40,22 @@ export const hu = {
   language: {
     label: 'Nyelv',
     system: 'Rendszer',
+    systemDescription: 'A telefon nyelvét követi (most: {{language}})',
+    // A nyelvek neve a felület nyelvén – a nyelvválasztóban a saját név alatt jelenik meg
+    names: {
+      hu: 'Magyar',
+      en: 'Angol',
+      de: 'Német',
+    },
+  },
+  settings: {
+    title: 'Beállítások',
+    sections: {
+      appearance: 'Megjelenés',
+      about: 'Névjegy',
+    },
+    version: 'Verzió',
+    storedLocally: 'Ezeket a beállításokat csak ezen a telefonon tároljuk.',
   },
   showcase: {
     title: 'Design system',

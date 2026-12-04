@@ -7,6 +7,7 @@ export {
   getTheme,
   resolveColorScheme,
   type Theme,
+  THEME_MODES,
   type ThemeMode,
 } from './theme';
 export { ThemeProvider } from './ThemeProvider';

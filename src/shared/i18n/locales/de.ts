@@ -28,6 +28,21 @@ export const de: Translations = {
   language: {
     label: 'Sprache',
     system: 'System',
+    systemDescription: 'Folgt deinem Telefon (jetzt: {{language}})',
+    names: {
+      hu: 'Ungarisch',
+      en: 'Englisch',
+      de: 'Deutsch',
+    },
+  },
+  settings: {
+    title: 'Einstellungen',
+    sections: {
+      appearance: 'Darstellung',
+      about: 'Über die App',
+    },
+    version: 'Version',
+    storedLocally: 'Diese Einstellungen werden nur auf diesem Telefon gespeichert.',
   },
   showcase: {
     title: 'Design system',

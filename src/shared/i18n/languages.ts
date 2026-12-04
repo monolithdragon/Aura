@@ -10,8 +10,9 @@ export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 /** Ha a telefon egyik nyelvét sem támogatjuk (pl. francia), angolul jelenik meg az app. */
 export const FALLBACK_LANGUAGE: Language = 'en';
 
-/** A felhasználó választása: a telefon nyelvét követi, vagy fixen egy nyelvet. */
-export type LanguagePreference = 'system' | Language;
+/** A felhasználó választási lehetőségei: a telefon nyelvét követi, vagy fixen egy nyelv. */
+export const LANGUAGE_PREFERENCES = ['system', ...SUPPORTED_LANGUAGES] as const;
+export type LanguagePreference = (typeof LANGUAGE_PREFERENCES)[number];
 
 export const DEFAULT_LANGUAGE_PREFERENCE: LanguagePreference = 'system';
 
