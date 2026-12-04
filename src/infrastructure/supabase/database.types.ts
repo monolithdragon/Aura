@@ -3,16 +3,112 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never;
+      app_settings: {
+        Row: {
+          id: boolean;
+          maintenance_mode: boolean;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: boolean;
+          maintenance_mode?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          id?: boolean;
+          maintenance_mode?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          id: number;
+          new_data: Json | null;
+          old_data: Json | null;
+          record_id: string | null;
+          table_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          id?: never;
+          new_data?: Json | null;
+          old_data?: Json | null;
+          record_id?: string | null;
+          table_name: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          id?: never;
+          new_data?: Json | null;
+          old_data?: Json | null;
+          record_id?: string | null;
+          table_name?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          display_name: string | null;
+          id: string;
+          is_active: boolean;
+          role: Database['public']['Enums']['user_role'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          display_name?: string | null;
+          id: string;
+          is_active?: boolean;
+          role?: Database['public']['Enums']['user_role'];
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string | null;
+          id?: string;
+          is_active?: boolean;
+          role?: Database['public']['Enums']['user_role'];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      reserved_names: {
+        Row: {
+          created_at: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          name: string;
+        };
+        Update: {
+          created_at?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      update_display_name: { Args: { new_name: string }; Returns: string };
     };
     Enums: {
-      [_ in never]: never;
+      user_role: 'anonymous' | 'host' | 'admin';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -123,6 +219,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      user_role: ['anonymous', 'host', 'admin'],
+    },
   },
 } as const;

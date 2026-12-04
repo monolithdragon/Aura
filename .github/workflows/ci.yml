@@ -30,3 +30,24 @@ jobs:
 
       - name: Tesztek
         run: npm test -- --ci
+
+  # Az adatbázis jogosultsági tesztjei (pgTAP). A GitHub gépén elindul egy üres
+  # helyi Postgres, ráfutnak a migrációk, majd a tesztek (6. feladat).
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Függőségek telepítése
+        run: npm ci
+
+      - name: Adatbázis indítása a migrációkkal
+        run: npx supabase db start
+
+      - name: Adatbázis-tesztek (pgTAP)
+        run: npx supabase test db

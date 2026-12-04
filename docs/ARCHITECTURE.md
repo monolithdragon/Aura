@@ -86,6 +86,8 @@ Az Aura egy **barátságos üzenetküldő alkalmazás baráti és lelki beszélg
 | Fejlesztői környezet | **Helyi Supabase** (Docker Desktop + Supabase CLI, rögzített verzió) a fejlesztéshez és a tesztekhez, mellette egy **felhős fejlesztői projekt** (`aura-dev`, Frankfurt). Az app fejlesztés közben a helyihez kapcsolódik | Gyors, ingyenes, és az adatbázis bármikor újraépíthető. A jogosultsági (RLS) teszteket nem az élő adatbázison futtatjuk                                                                                        |
 | Supabase kulcsok     | Az appba **csak a nyilvános kulcs** (`sb_publishable_…`) kerül. A titkos kulcs (`sb_secret_…`) csak szerveren lehet: ha az appba másolnád, el sem indul (env ellenőrzés)                                                  | A régi `anon` és `service_role` kulcsokat a Supabase 2026 végéig kivezeti. A nyilvános kulcs mellett az adatot az RLS védi                                                                                     |
 | Táblák API-elérése   | **Új tábla nem érhető el automatikusan** az appból (Data API). Minden táblához kifejezett `GRANT` és RLS szabály kell (6. feladattól)                                                                                     | Egy elfelejtett szabály így nem nyit ki véletlenül adatot. A helyi és a felhős projekt ugyanígy működik                                                                                                        |
+| Adatbázis-változások | **Verziózott SQL migrációk** (`supabase/migrations/`). Minden feature a saját tábláit a saját feladatában hozza, **pgTAP tesztekkel**, amik a CI-ban is futnak. A 6. feladat a biztonsági alapot rakja le                 | Kis, ellenőrizhető lépések. A jogosultsági hibát a teszt fogja meg, nem a felhasználó                                                                                                                          |
+| Szerepkör forrása    | **`profiles.role`** az adatbázisban (`anonymous` / `host` / `admin`), segédfüggvénnyel (`private.is_admin()`). Nem a felhasználó által írható metaadatban, és nem a tokenben                                              | A felhasználó nem tudja átírni, és a letiltás vagy a kinevezés azonnal él: nem kell megvárni a token lejártát                                                                                                  |
 | Stílus és téma       | **Saját `ThemeProvider` + `StyleSheet` + design tokenek**. Világos/sötét/rendszer téma, 5 akcentus szín                                                                                                                   | Nincs külső stíluskönyvtár, Expo Go-ban is fut, teljesen típusos és tesztelhető. Nyers szín csak a palettában lehet (ESLint ellenőrzi)                                                                         |
 | Betűtípus            | **Rendszerbetű** (Android: Roboto, iOS: SF Pro)                                                                                                                                                                           | Nincs betöltési idő, az ékezetek (ő, ű) tökéletesek. A tipográfiai tokenek miatt később egy helyen cserélhető                                                                                                  |
 | Felület nyelve       | **i18next + react-i18next + expo-localization**. Magyar (forrásnyelv), angol, német. Alapból a telefon nyelve, ismeretlen nyelvnél angol. Tegező hangnem                                                                  | Bevált, típusbiztos kulcsok, változók és többes szám. A szövegek a kódban vannak, ezért nincs betöltési idő, és offline is működik. Nyers felirat csak a fordításokban lehet (ESLint ellenőrzi)                |
@@ -214,7 +216,7 @@ flowchart LR
 
 ## 7. Adatmodell
 
-Minden feature **a saját feladatában** adja hozzá a saját adatbázis-migrációját. Az alábbi a teljes kép.
+Minden feature **a saját feladatában** adja hozzá a saját adatbázis-migrációját (tábláit és oszlopait, pl. a `preferred_language`-et a 20. feladat). Az alábbi a teljes kép. A 6. feladat a profilokat, a foglalt neveket, az `app_settings`-et és az `audit_log`-ot hozza létre.
 
 ```mermaid
 erDiagram
@@ -290,8 +292,10 @@ erDiagram
 
 **Kulcsszabályok az adatbázisban:**
 
+- **Szerepkör:** `profiles.role` = `anonymous` (az app anonim felhasználója), `host` vagy `admin`. Új felhasználó mindig `anonymous`, hostot csak az admin nevez ki. Minden szerepkör-változás és letiltás a naplóba kerül.
 - **Egyetlen admin:** részleges egyedi index (`UNIQUE ... WHERE role = 'admin'`). A második admin létrehozását maga az adatbázis tiltja meg.
-- **Felhasználónév:** `citext` típus, ezért kis- és nagybetűtől függetlenül egyedi. 3–24 karakter.
+- **Felhasználónév:** `citext` típus, ezért kis- és nagybetűtől függetlenül egyedi. 3–24 karakter (betű, szám, szóköz, `.`, `-`, `_`). Csak az `update_display_name` RPC-vel módosítható.
+- **Beállítások:** az `app_settings` új oszlopát a saját feature-e adja hozzá, és az írható oszlopok listájába (`grant update (…)`) is felveszi.
 - **Duplikáció ellen:** a `client_id` a telefonon generált azonosító. Ha az offline sor kétszer küldené el ugyanazt az üzenetet, az adatbázis a másodikat elutasítja.
 
 ---
@@ -301,7 +305,9 @@ erDiagram
 > **Alapelv (Security by Design):** az appban semmit nem tekintünk megbízhatónak. **Minden szabályt a szerver ellenőriz.**
 
 1. **RLS (Row Level Security) minden táblán.** Az adatbázis soronként dönti el, ki mit láthat és módosíthat.
-2. **Üzleti műveletek RPC-n keresztül** (`SECURITY DEFINER` függvények, saját ellenőrzéssel):
+   - Minden új tábla „nulláról” indul (`revoke all`), és csak célzott `GRANT`-ot kap, csak a bejelentkezett (`authenticated`) szerepkör. Függvényt alapból senki nem futtathat.
+   - A `00_security_baseline` pgTAP teszt ezt minden táblára és függvényre ellenőrzi, a CI-ban is.
+2. **Üzleti műveletek RPC-n keresztül** (`SECURITY DEFINER` függvények, saját ellenőrzéssel). A hibát gépi kód jelzi (pl. `display_name_taken`), az app ezt fordítja le a felhasználó nyelvére:
    - `start_direct_conversation`: csak anonim indíthat, csak aktív host felé.
    - `invite_to_group`: csak host, csak olyan anonimot, akivel már van közös szála.
    - `redeem_group_invite`: csak a meghívott, lejárat és próbálkozási limit ellenőrzésével.
@@ -415,14 +421,14 @@ A feladatok **egymásra épülnek**, ezért sorrendben haladj. Minden feladat eg
 | 3   | `feature/i18n`                    | Többnyelvű felület (hu/en/de)                                                                                        |
 | 4   | `feature/settings-shell`          | Beállítások képernyő: téma, szín, nyelv, Névjegy; mentés                                                             |
 | 5   | `feature/supabase-setup`          | Supabase projekt (EU), CLI, helyi fejlesztői környezet, kliens, típusgenerálás                                       |
-| 6   | `feature/database-schema`         | Alap séma, RLS, RPC-k, egyetlen admin, app_settings, audit_log, Storage szabályok, pgTAP tesztek                     |
+| 6   | `feature/database-schema`         | Biztonsági alap: profilok, szerepkörök, egyetlen admin, foglalt nevek, app_settings, audit_log, pgTAP tesztek (CI)   |
 | 7   | `feature/auth-anonymous`          | Anonim munkamenet, onboarding (álnév 🎲 vagy saját név), névváltoztatás                                              |
 | 8   | `feature/auth-staff`              | Rejtett belépés, e-mail + jelszó, TOTP 2FA, szerepkör szerinti navigáció                                             |
 | 9   | `feature/admin-dashboard`         | Dashboard váz + regiszter: Áttekintés, Hostok, Alkalmazás-beállítások, Napló                                         |
-| 10  | `feature/host-directory`          | Hostlista, hostprofil, beszélgetés indítása                                                                          |
-| 11  | `feature/chat-core`               | Beszélgetéslista, chat képernyő, szöveg + emoji, valós idejű frissítés, lapozás, olvasottság                         |
+| 10  | `feature/host-directory`          | Hostlista, hostprofil, beszélgetés indítása (+ beszélgetés-táblák, `start_direct_conversation`)                      |
+| 11  | `feature/chat-core`               | Beszélgetéslista, chat képernyő, szöveg + emoji, valós idejű frissítés, lapozás, olvasottság (+ `messages` tábla)    |
 | 12  | `feature/chat-presence-reactions` | Gépelésjelző, online állapot, emoji reakciók                                                                         |
-| 13  | `feature/chat-media`              | Kép és videó küldése, tömörítés, nézegető                                                                            |
+| 13  | `feature/chat-media`              | Kép és videó küldése, tömörítés, nézegető (+ `chat-media` Storage szabályok)                                         |
 | 14  | `feature/offline-queue`           | Offline üzenetsor automatikus újraküldéssel                                                                          |
 | 15  | `feature/quick-replies`           | Gyors válasz sablonok hostoknak                                                                                      |
 | 16  | `feature/groups`                  | Csoportok, meghívó + kód, csatlakozás, csoportos chat                                                                |
@@ -492,6 +498,8 @@ A formátumot egy git hook (commitlint) automatikusan ellenőrzi. Hibás üzenet
 | **Windows:** nincs iOS szimulátor                                                                                                                          | Android emulátor + telefon; iOS-t EAS felhőbuildből (Apple Developer fiók: 99 USD/év)                                                                                                       |
 | **Docker Desktop memóriaigénye:** a helyi Supabase több GB memóriát használ, az Android emulátorral együtt 16 GB-on szűkös                                 | A naplógyűjtő (analytics) ki van kapcsolva. Amikor nem fejlesztesz: `npm run supabase:stop`. Telefonon tesztelve nem kell emulátor                                                          |
 | **Helyi Supabase a hálózaton:** a gépen futó fejlesztői Supabase alapjelszavakkal fut, és a Wi-Fi hálózatról is elérhető                                   | Csak otthoni (megbízható) hálózaton fusson; nyilvános Wi-Fin `npm run supabase:stop`. Valódi adat soha nem kerül bele                                                                       |
+| **Trigger az `auth.users` táblán:** ha hibára fut, senki nem tud belépni                                                                                   | Szándékosan egyszerű trigger, pgTAP teszt, és a 7. feladatban élő anonim belépéssel is kipróbáljuk                                                                                          |
+| **Elfelejtett jogosultság** egy új táblán vagy függvényen (adatszivárgás)                                                                                  | Alapból zárt jogok, ellenőrzőlista (`supabase/README.md`), és a `00_security_baseline` teszt minden Pull Requestnél lefut a CI-ban                                                          |
 | **Staff kijelentkezés megosztott eszközön**                                                                                                                | Új anonim identitás jön létre (a helyreállító kóddal visszaállítható)                                                                                                                       |
 
 ---
@@ -508,28 +516,33 @@ Nem része a jelenlegi ütemtervnek, de az architektúra felkészül rá:
 
 ## Szójegyzék
 
-| Fogalom                       | Jelentés                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **ADR**                       | _Architecture Decision Record_: rövid dokumentum egy fontos döntésről (mit, miért, milyen következménnyel)                           |
-| **Clean Architecture**        | Rétegekre bontott kód, ahol az üzleti logika független a keretrendszertől                                                            |
-| **Conventional Commits**      | Szabványos commit üzenet formátum (`feat: ...`, `fix: ...`)                                                                          |
-| **DI (Dependency Injection)** | A függőségeket kívülről adjuk át, nem a kód hozza létre őket. Így cserélhetők és tesztelhetők                                        |
-| **Docker**                    | Program, ami más programokat elszigetelt „dobozokban” (konténerekben) futtat. Így a teljes Supabase egy paranccsal elindul a gépeden |
-| **E2EE**                      | Végponttól végpontig titkosítás: csak a két fél tudja visszafejteni                                                                  |
-| **Edge Function**             | Kis szerveroldali függvény a Supabase-ben (Deno/TypeScript)                                                                          |
-| **Expo Router**               | Fájlalapú navigáció: a `src/app/` mappa fájljai lesznek a képernyők                                                                  |
-| **JWT / token**               | Aláírt digitális belépőjegy, ami igazolja, ki vagy, és mihez van jogod                                                               |
-| **Migráció**                  | Verziózott SQL fájl, ami lépésenként építi fel az adatbázist                                                                         |
-| **Munkamenet (session)**      | A bejelentkezés „emléke” a telefonon: egy rövid életű belépőjegy (access token) és egy hosszabb életű megújító jegy (refresh token)  |
-| **ML Kit**                    | A Google eszközön futó gépi tanulási könyvtára (fordítás, nyelvfelismerés)                                                           |
-| **pgTAP**                     | Tesztkeretrendszer Postgreshez. Ezzel ellenőrizzük az RLS szabályokat                                                                |
-| **Push értesítés**            | A telefonra küldött értesítés, akkor is, ha az app nincs megnyitva                                                                   |
-| **Realtime**                  | Valós idejű adatküldés (új üzenet azonnal megjelenik)                                                                                |
-| **RLS**                       | _Row Level Security_: az adatbázis soronként ellenőrzi, ki mit láthat és módosíthat                                                  |
-| **RPC**                       | Szerveroldali függvény, amit az app név szerint hív meg                                                                              |
-| **SFU**                       | Médiaszerver, ami továbbítja a hívás hang- és videófolyamait                                                                         |
-| **Spike**                     | Rövid, időkeretes kísérlet egy bizonytalan technikai kérdés eldöntésére                                                              |
-| **STT / TTS**                 | Beszédből szöveg (_speech-to-text_) / szövegből beszéd (_text-to-speech_)                                                            |
-| **TURN**                      | Közvetítő szerver hívásokhoz, ha a két eszköz nem tud közvetlenül kapcsolódni                                                        |
-| **WebRTC**                    | Szabványos technológia valós idejű hang- és videókapcsolathoz                                                                        |
-| **2FA / TOTP**                | Kétlépcsős azonosítás: a jelszó mellé egy hitelesítő app (pl. Google Authenticator) 6 jegyű kódja is kell                            |
+| Fogalom                       | Jelentés                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **AAL (aal1 / aal2)**         | _Authenticator Assurance Level_: a token jelzi, hogyan lépett be a felhasználó. aal1: jelszóval vagy anonim, aal2: jelszó + 2FA kód      |
+| **ADR**                       | _Architecture Decision Record_: rövid dokumentum egy fontos döntésről (mit, miért, milyen következménnyel)                               |
+| **Clean Architecture**        | Rétegekre bontott kód, ahol az üzleti logika független a keretrendszertől                                                                |
+| **Conventional Commits**      | Szabványos commit üzenet formátum (`feat: ...`, `fix: ...`)                                                                              |
+| **DI (Dependency Injection)** | A függőségeket kívülről adjuk át, nem a kód hozza létre őket. Így cserélhetők és tesztelhetők                                            |
+| **Docker**                    | Program, ami más programokat elszigetelt „dobozokban” (konténerekben) futtat. Így a teljes Supabase egy paranccsal elindul a gépeden     |
+| **E2EE**                      | Végponttól végpontig titkosítás: csak a két fél tudja visszafejteni                                                                      |
+| **Edge Function**             | Kis szerveroldali függvény a Supabase-ben (Deno/TypeScript)                                                                              |
+| **Expo Router**               | Fájlalapú navigáció: a `src/app/` mappa fájljai lesznek a képernyők                                                                      |
+| **GRANT**                     | Postgres parancs: egy szerepkörnek jogot ad egy táblához, oszlophoz vagy függvényhez. Az RLS előtti első „kapu”                          |
+| **JWT / token**               | Aláírt digitális belépőjegy, ami igazolja, ki vagy, és mihez van jogod                                                                   |
+| **Migráció**                  | Verziózott SQL fájl, ami lépésenként építi fel az adatbázist                                                                             |
+| **Munkamenet (session)**      | A bejelentkezés „emléke” a telefonon: egy rövid életű belépőjegy (access token) és egy hosszabb életű megújító jegy (refresh token)      |
+| **ML Kit**                    | A Google eszközön futó gépi tanulási könyvtára (fordítás, nyelvfelismerés)                                                               |
+| **pgTAP**                     | Tesztkeretrendszer Postgreshez. Ezzel ellenőrizzük az RLS szabályokat                                                                    |
+| **Policy (RLS szabály)**      | Feltétel egy táblán, ami eldönti, melyik sort láthatja vagy módosíthatja a felhasználó                                                   |
+| **Push értesítés**            | A telefonra küldött értesítés, akkor is, ha az app nincs megnyitva                                                                       |
+| **Realtime**                  | Valós idejű adatküldés (új üzenet azonnal megjelenik)                                                                                    |
+| **RLS**                       | _Row Level Security_: az adatbázis soronként ellenőrzi, ki mit láthat és módosíthat                                                      |
+| **RPC**                       | Szerveroldali függvény, amit az app név szerint hív meg                                                                                  |
+| **SECURITY DEFINER**          | Olyan függvény, ami a létrehozója jogaival fut, nem a hívóéval. Így pl. az RLS-t megkerülve is ellenőrizhet, ezért gondosan kell megírni |
+| **SFU**                       | Médiaszerver, ami továbbítja a hívás hang- és videófolyamait                                                                             |
+| **Spike**                     | Rövid, időkeretes kísérlet egy bizonytalan technikai kérdés eldöntésére                                                                  |
+| **STT / TTS**                 | Beszédből szöveg (_speech-to-text_) / szövegből beszéd (_text-to-speech_)                                                                |
+| **Trigger**                   | Függvény, amit az adatbázis magától lefuttat egy esemény (pl. új sor, módosítás) után                                                    |
+| **TURN**                      | Közvetítő szerver hívásokhoz, ha a két eszköz nem tud közvetlenül kapcsolódni                                                            |
+| **WebRTC**                    | Szabványos technológia valós idejű hang- és videókapcsolathoz                                                                            |
+| **2FA / TOTP**                | Kétlépcsős azonosítás: a jelszó mellé egy hitelesítő app (pl. Google Authenticator) 6 jegyű kódja is kell                                |
