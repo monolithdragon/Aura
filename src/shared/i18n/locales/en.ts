@@ -24,7 +24,7 @@ export const en: Translations = {
       rollLabel: 'Another random name',
       rerolled: 'That name was already taken, so here is a new one.',
       save: 'Save',
-      changeIntro: 'Hosts see you by this name. You can change it any time.',
+      changeIntro: 'Others see you by this name in conversations. You can change it any time.',
       editHint: 'Opens the name change',
       errors: {
         tooShort: 'Use at least {{min}} characters.',
@@ -47,6 +47,55 @@ export const en: Translations = {
     message:
       "We can't reach the server right now. Your account is safe, only the connection is missing. Check your internet and try again.",
     retry: 'Try again',
+  },
+  staff: {
+    roles: {
+      host: 'host',
+      admin: 'admin',
+    },
+    signOut: 'Sign out',
+    login: {
+      title: 'Staff sign-in',
+      intro: 'This sign-in is for hosts and the admin.',
+      anonymousWarning:
+        'Heads up: on this phone you are currently signed in anonymously as {{name}}. If you sign in as staff, this anonymous account and its conversations will be lost from this phone.',
+      email: 'Email',
+      password: 'Password',
+      submit: 'Sign in',
+      errors: {
+        emailRequired: 'Enter your email address.',
+        passwordRequired: 'Enter your password.',
+        invalidCredentials: 'Wrong email or password.',
+        notStaff:
+          'This is not a staff account. Ask the admin to set your role, then sign in again.',
+      },
+    },
+    twoFactor: {
+      title: 'Two-step verification',
+      setupIntro:
+        'Staff accounts require two-step verification: besides your password, you also need a 6-digit code from an authenticator app. Install one (for example Google Authenticator or Microsoft Authenticator), then start the setup.',
+      start: 'Start setup',
+      addStep: '1. Add Aura to your authenticator app.',
+      openApp: 'Open in authenticator app',
+      openAppFailed:
+        "We couldn't find an authenticator app to open. Add it manually with the key below.",
+      manualKey: 'Or add it manually with this key (account: Aura):',
+      codeStep: '2. Enter the 6-digit code the app shows.',
+      verifyIntro: 'Enter the 6-digit code from your authenticator app.',
+      codeLabel: '6-digit code',
+      verify: 'Verify',
+      lostDevice: 'Lost or new phone? Ask the admin to reset your two-step verification.',
+      errors: {
+        invalidFormat: 'The code has 6 digits.',
+        wrongCode: 'Wrong code. Check the app again: the code changes every 30 seconds.',
+      },
+    },
+    home: {
+      greeting: 'Hi, {{name}}!',
+      greetingNoName: 'Hi!',
+      signedInAs: 'You are signed in as staff ({{role}}).',
+      placeholder: 'Your conversations will show up here soon.',
+    },
   },
   theme: {
     label: 'Theme',

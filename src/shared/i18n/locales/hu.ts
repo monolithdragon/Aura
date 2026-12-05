@@ -36,7 +36,7 @@ export const hu = {
       rollLabel: 'Másik véletlen név',
       rerolled: 'Ez a név már foglalt volt, ezért kaptál egy újat.',
       save: 'Mentés',
-      changeIntro: 'Ezen a néven látnak a hostok. Bármikor megváltoztathatod.',
+      changeIntro: 'Ezen a néven látnak mások a beszélgetésekben. Bármikor megváltoztathatod.',
       editHint: 'Megnyitja a névváltoztatást',
       errors: {
         tooShort: 'Legalább {{min}} karakter legyen.',
@@ -59,6 +59,56 @@ export const hu = {
     message:
       'Most nem érjük el a szervert. A fiókod biztonságban van, csak a kapcsolat hiányzik. Ellenőrizd az internetet, és próbáld újra.',
     retry: 'Újrapróbálás',
+  },
+  staff: {
+    roles: {
+      host: 'host',
+      admin: 'admin',
+    },
+    signOut: 'Kijelentkezés',
+    login: {
+      title: 'Munkatárs belépés',
+      intro: 'Ez a belépés a hostoknak és az adminnak szól.',
+      anonymousWarning:
+        'Figyelem: ezen a telefonon most {{name}} néven, anonim felhasználóként vagy bent. Ha munkatársként belépsz, ez az anonim fiók a beszélgetéseivel együtt elvész erről a telefonról.',
+      email: 'E-mail-cím',
+      password: 'Jelszó',
+      submit: 'Belépés',
+      errors: {
+        emailRequired: 'Add meg az e-mail-címed.',
+        passwordRequired: 'Add meg a jelszavad.',
+        invalidCredentials: 'Hibás e-mail-cím vagy jelszó.',
+        notStaff:
+          'Ez nem munkatársi fiók. Kérd meg az admint, hogy állítsa be a szerepköröd, és lépj be újra.',
+      },
+    },
+    twoFactor: {
+      title: 'Kétlépcsős azonosítás',
+      setupIntro:
+        'A munkatársi fiókhoz kötelező a kétlépcsős azonosítás: a jelszó mellé egy hitelesítő app 6 jegyű kódja is kell. Telepíts egy ilyen appot (pl. Google Authenticator vagy Microsoft Authenticator), majd kezdd el a beállítást.',
+      start: 'Beállítás indítása',
+      addStep: '1. Add hozzá az Aurát a hitelesítő appodhoz.',
+      openApp: 'Megnyitás a hitelesítő appban',
+      openAppFailed:
+        'Nem találtunk hitelesítő appot, amelyik megnyitná. Add hozzá kézzel, az alábbi kulccsal.',
+      manualKey: 'Vagy add hozzá kézzel ezzel a kulccsal (fiók: Aura):',
+      codeStep: '2. Írd be a 6 jegyű kódot, amit az app mutat.',
+      verifyIntro: 'Írd be a hitelesítő appod 6 jegyű kódját.',
+      codeLabel: '6 jegyű kód',
+      verify: 'Ellenőrzés',
+      lostDevice:
+        'Elveszett vagy új a telefonod? Kérd meg az admint, hogy állítsa vissza a kétlépcsős azonosításodat.',
+      errors: {
+        invalidFormat: 'A kód 6 számjegyből áll.',
+        wrongCode: 'Hibás kód. Nézd meg újra az appban: a kód 30 másodpercenként változik.',
+      },
+    },
+    home: {
+      greeting: 'Szia, {{name}}!',
+      greetingNoName: 'Szia!',
+      signedInAs: 'Munkatársként vagy bejelentkezve ({{role}}).',
+      placeholder: 'Hamarosan itt jelennek meg a beszélgetéseid.',
+    },
   },
   theme: {
     label: 'Téma',
