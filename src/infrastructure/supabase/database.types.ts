@@ -105,6 +105,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      hook_before_user_created: { Args: { event: Json }; Returns: Json };
       update_display_name: { Args: { new_name: string }; Returns: string };
     };
     Enums: {
