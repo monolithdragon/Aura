@@ -7,7 +7,46 @@ export const en: Translations = {
   },
   home: {
     tagline: 'Someone here always listens.',
+    greeting: 'Hi, {{name}}!',
     designSystem: 'Design system',
+  },
+  onboarding: {
+    intro:
+      'You stay anonymous here: we never ask for your email, phone number or real name. Pick a nickname. The hosts will call you by it.',
+    nameLabel: 'What should we call you?',
+    start: "Let's start",
+  },
+  profile: {
+    displayName: {
+      label: 'Username',
+      helper: '{{min}}–{{max}} characters: letters, numbers, spaces, dots, hyphens or underscores.',
+      roll: '🎲 Another name',
+      rollLabel: 'Another random name',
+      rerolled: 'That name was already taken, so here is a new one.',
+      save: 'Save',
+      changeIntro: 'Hosts see you by this name. You can change it any time.',
+      editHint: 'Opens the name change',
+      errors: {
+        tooShort: 'Use at least {{min}} characters.',
+        tooLong: 'Use at most {{max}} characters.',
+        invalidCharacters:
+          'Start and end with a letter or number. Spaces, dots, hyphens and underscores are fine in between.',
+        invalid: 'This name is not allowed. Try another one.',
+        reserved: "You can't use this name. Try another one.",
+        taken: 'Someone is already using this name. Try another one.',
+      },
+    },
+  },
+  errors: {
+    network: "We can't reach the server. Check your internet connection and try again.",
+    rateLimited: 'Too many attempts. Wait a little and try again.',
+    unknown: 'Something went wrong. Please try again.',
+  },
+  startup: {
+    title: 'No connection',
+    message:
+      "We can't reach the server right now. Your account is safe, only the connection is missing. Check your internet and try again.",
+    retry: 'Try again',
   },
   theme: {
     label: 'Theme',
@@ -38,6 +77,7 @@ export const en: Translations = {
   settings: {
     title: 'Settings',
     sections: {
+      profile: 'Profile',
       appearance: 'Appearance',
       about: 'About',
     },

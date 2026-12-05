@@ -19,7 +19,46 @@ export const hu = {
   },
   home: {
     tagline: 'Itt mindig meghallgatnak.',
+    greeting: 'Szia, {{name}}!',
     designSystem: 'Design system',
+  },
+  onboarding: {
+    intro:
+      'Itt anonim maradsz: nem kérünk e-mail-címet, telefonszámot vagy a valódi nevedet. Válassz egy becenevet, ezen szólítanak majd a hostok.',
+    nameLabel: 'Hogyan szólítsunk?',
+    start: 'Kezdjük',
+  },
+  profile: {
+    displayName: {
+      label: 'Felhasználónév',
+      helper: '{{min}}–{{max}} karakter: betű, szám, szóköz, pont, kötőjel vagy aláhúzás.',
+      roll: '🎲 Másik név',
+      rollLabel: 'Másik véletlen név',
+      rerolled: 'Ez a név már foglalt volt, ezért kaptál egy újat.',
+      save: 'Mentés',
+      changeIntro: 'Ezen a néven látnak a hostok. Bármikor megváltoztathatod.',
+      editHint: 'Megnyitja a névváltoztatást',
+      errors: {
+        tooShort: 'Legalább {{min}} karakter legyen.',
+        tooLong: 'Legfeljebb {{max}} karakter lehet.',
+        invalidCharacters:
+          'Betűvel vagy számmal kezdődjön és végződjön. Közte szóköz, pont, kötőjel és aláhúzás is lehet.',
+        invalid: 'Ez a név nem megfelelő. Próbálj egy másikat.',
+        reserved: 'Ezt a nevet nem választhatod. Próbálj egy másikat.',
+        taken: 'Ezt a nevet már valaki használja. Próbálj egy másikat.',
+      },
+    },
+  },
+  errors: {
+    network: 'Nem érjük el a szervert. Ellenőrizd az internetkapcsolatot, és próbáld újra.',
+    rateLimited: 'Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.',
+    unknown: 'Valami hiba történt. Próbáld újra.',
+  },
+  startup: {
+    title: 'Nincs kapcsolat',
+    message:
+      'Most nem érjük el a szervert. A fiókod biztonságban van, csak a kapcsolat hiányzik. Ellenőrizd az internetet, és próbáld újra.',
+    retry: 'Újrapróbálás',
   },
   theme: {
     label: 'Téma',
@@ -51,6 +90,7 @@ export const hu = {
   settings: {
     title: 'Beállítások',
     sections: {
+      profile: 'Profil',
       appearance: 'Megjelenés',
       about: 'Névjegy',
     },
