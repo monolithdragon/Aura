@@ -3,6 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { keyValueStorage } from '@/infrastructure/storage/keyValueStorage';
 import { useLanguageStore } from '@/shared/i18n';
 import { DEFAULT_ACCENT, DEFAULT_THEME_MODE, useThemeStore } from '@/shared/theme';
+import { createFakeServices, makeProfile } from '@/test-utils/fakeServices';
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 import { SettingsScreen } from './SettingsScreen';
@@ -19,7 +20,7 @@ describe('SettingsScreen', () => {
   });
 
   it('megmutatja a csoportokat és a verziószámot', async () => {
-    await renderWithProviders(<SettingsScreen />);
+    await renderWithProviders(<SettingsScreen onEditDisplayName={jest.fn()} />);
 
     expect(screen.getByRole('header', { name: 'Megjelenés' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'Nyelv' })).toBeTruthy();
@@ -29,7 +30,7 @@ describe('SettingsScreen', () => {
   });
 
   it('a téma kiválasztása azonnal érvényes, és a telefonra mentődik', async () => {
-    await renderWithProviders(<SettingsScreen />);
+    await renderWithProviders(<SettingsScreen onEditDisplayName={jest.fn()} />);
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Sötét' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Türkiz' }));
@@ -40,7 +41,7 @@ describe('SettingsScreen', () => {
   });
 
   it('nyelvváltáskor az egész képernyő átvált, és a választás mentődik', async () => {
-    await renderWithProviders(<SettingsScreen />);
+    await renderWithProviders(<SettingsScreen onEditDisplayName={jest.fn()} />);
 
     // Magyar felületen a nyelv saját neve alatt a magyar neve is ott van
     await fireEvent.press(screen.getByRole('radio', { name: 'English, Angol' }));
@@ -52,11 +53,32 @@ describe('SettingsScreen', () => {
   });
 
   it('a „Rendszer” alatt látszik, milyen nyelvet választ a telefon', async () => {
-    await renderWithProviders(<SettingsScreen />);
+    await renderWithProviders(<SettingsScreen onEditDisplayName={jest.fn()} />);
 
     // A jest-expo „telefonja” angol nyelvű
     expect(
       screen.getByRole('radio', { name: 'Rendszer, A telefon nyelvét követi (most: English)' }),
     ).toBeTruthy();
+  });
+
+  it('fiók nélkül nincs Profil csoport', async () => {
+    await renderWithProviders(<SettingsScreen onEditDisplayName={jest.fn()} />);
+
+    expect(screen.queryByRole('header', { name: 'Profil' })).toBeNull();
+  });
+
+  it('bejelentkezve látszik a név, és megnyomva a névváltoztatásra visz', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ displayName: 'Csendes Bagoly' }),
+    });
+    const onEditDisplayName = jest.fn();
+    await renderWithProviders(<SettingsScreen onEditDisplayName={onEditDisplayName} />, {
+      services,
+    });
+
+    expect(await screen.findByRole('header', { name: 'Profil' })).toBeTruthy();
+    await fireEvent.press(screen.getByText('Csendes Bagoly'));
+
+    expect(onEditDisplayName).toHaveBeenCalledTimes(1);
   });
 });

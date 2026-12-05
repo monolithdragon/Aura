@@ -1,18 +1,26 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getVersionLabel } from '@/core/config/appInfo';
+import { useMyProfile } from '@/features/profile/application/profileQueries';
 import { useLanguageStore, useTranslation } from '@/shared/i18n';
 import { THEME_MODES, type Theme, useThemedStyles, useThemeStore } from '@/shared/theme';
 import { AccentPicker, AppText, Card, LanguagePicker, Screen, SegmentedControl } from '@/shared/ui';
 
+export type SettingsScreenProps = {
+  /** A névváltoztatás megnyitása (Profil → Felhasználónév) */
+  onEditDisplayName: () => void;
+};
+
 /**
- * Beállítások: megjelenés (téma, akcentus szín), nyelv és névjegy.
- * Minden változás azonnal látszik, és a telefonra mentődik (lásd themeStore, languageStore).
+ * Beállítások: profil, megjelenés (téma, akcentus szín), nyelv és névjegy.
+ * A megjelenés és a nyelv azonnal látszik, és a telefonra mentődik (lásd themeStore, languageStore).
+ * A Profil csoport csak akkor látszik, ha már van fiók és név (az onboarding előtt nincs).
  */
-export function SettingsScreen() {
+export function SettingsScreen({ onEditDisplayName }: SettingsScreenProps) {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
+  const { data: profile } = useMyProfile();
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
   const accent = useThemeStore((state) => state.accent);
@@ -26,6 +34,20 @@ export function SettingsScreen() {
   return (
     // Fölül nem kell biztonsági sáv: a fejléc (a „vissza” nyíllal) már helyet hagy
     <Screen scroll edges={['bottom', 'left', 'right']}>
+      {profile?.displayName ? (
+        <SettingsSection title={t('settings.sections.profile')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t('profile.displayName.editHint')}
+            onPress={onEditDisplayName}
+            style={styles.infoRow}
+          >
+            <AppText>{t('profile.displayName.label')}</AppText>
+            <AppText color="accent">{profile.displayName}</AppText>
+          </Pressable>
+        </SettingsSection>
+      ) : null}
+
       <SettingsSection title={t('settings.sections.appearance')}>
         <AppText variant="label" color="textSecondary">
           {t('theme.label')}
