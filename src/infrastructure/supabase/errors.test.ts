@@ -43,6 +43,24 @@ describe('fromAuthError', () => {
     expect(appError.message).toContain('enable_anonymous_sign_ins');
   });
 
+  it('hibás e-mail-cím vagy jelszó → UNAUTHORIZED', () => {
+    const error = new AuthApiError('Invalid login credentials', 400, 'invalid_credentials');
+    expect(fromAuthError(error).code).toBe('UNAUTHORIZED');
+  });
+
+  it('hibás 2FA kód → VALIDATION', () => {
+    const error = new AuthApiError('Invalid TOTP code entered', 422, 'mfa_verification_failed');
+    expect(fromAuthError(error).code).toBe('VALIDATION');
+  });
+
+  it('kikapcsolt 2FA (TOTP) → CONFIG, a megoldás leírásával', () => {
+    const error = new AuthApiError('MFA enroll is disabled', 422, 'mfa_totp_enroll_not_enabled');
+    const appError = fromAuthError(error);
+
+    expect(appError.code).toBe('CONFIG');
+    expect(appError.message).toContain('auth.mfa.totp');
+  });
+
   it('minden más hiba → UNKNOWN', () => {
     expect(fromAuthError(new Error('???')).code).toBe('UNKNOWN');
   });

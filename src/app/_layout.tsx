@@ -7,6 +7,7 @@ import { createLogger } from '@/core/logger/logger';
 import { QueryProvider } from '@/core/query/QueryProvider';
 import { SessionProvider } from '@/features/auth/application/SessionProvider';
 import { createSupabaseAuthService } from '@/features/auth/data/supabaseAuthService';
+import { createSupabaseTwoFactorService } from '@/features/auth/data/supabaseTwoFactorService';
 import { useAppGate } from '@/features/onboarding/application/useAppGate';
 import { StartupErrorScreen } from '@/features/onboarding/ui/StartupErrorScreen';
 import { createSupabaseProfileRepository } from '@/features/profile/data/supabaseProfileRepository';
@@ -35,6 +36,7 @@ if (__DEV__) {
  */
 const services: Services = {
   auth: createSupabaseAuthService(supabase),
+  twoFactor: createSupabaseTwoFactorService(supabase),
   profiles: createSupabaseProfileRepository(supabase),
 };
 

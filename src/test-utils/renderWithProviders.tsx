@@ -24,11 +24,14 @@ export type ProvidersOptions = {
   services?: Services;
 };
 
-/** Az app providerei a teszt számára: minden teszt saját, üres gyorsítótárat kap. */
-function createTestProviders({
+/**
+ * Az app providerei a teszt számára: minden teszt saját, üres gyorsítótárat kap.
+ * A navigációs tesztek (renderRouter) ezt közvetlenül is használják `wrapper`-ként.
+ */
+export function createTestProviders({
   language = 'hu',
   services = createFakeServices(),
-}: ProvidersOptions) {
+}: ProvidersOptions = {}) {
   useLanguageStore.setState({ preference: language });
   const queryClient = new QueryClient({
     // Tesztben nincs újrapróbálás (gyorsabb), és nincs időzített takarítás sem (gcTime),
