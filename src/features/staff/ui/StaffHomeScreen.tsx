@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useMyProfile } from '@/features/profile/application/profileQueries';
 import { isStaffRole } from '@/features/profile/domain/Profile';
@@ -11,16 +11,18 @@ import { useSignOut } from '../application/staffAuth';
 export type StaffHomeScreenProps = {
   /** A Beállítások megnyitása */
   onOpenSettings: () => void;
+  /** Az admin dashboard megnyitása (a gomb csak az adminnak látszik) */
+  onOpenDashboard: () => void;
 };
 
 /**
  * A munkatársak (host, admin) kezdőképernyője 2FA után. Ideiglenes: a 10–11. feladatban a
- * beszélgetések listája, a 9.-ben az admin dashboard gombja kerül ide.
+ * beszélgetések listája kerül ide. Az adminnak itt van az admin dashboard gombja is.
  *
  * Innen (és a 2FA képernyőről) lehet kijelentkezni. A Beállításokban szándékosan nincs ilyen
  * gomb: onnan kijelentkezve nem lenne „vissza” a kezdőképernyőre.
  */
-export function StaffHomeScreen({ onOpenSettings }: StaffHomeScreenProps) {
+export function StaffHomeScreen({ onOpenSettings, onOpenDashboard }: StaffHomeScreenProps) {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { data: profile } = useMyProfile();
@@ -45,19 +47,18 @@ export function StaffHomeScreen({ onOpenSettings }: StaffHomeScreenProps) {
         {t('staff.home.placeholder')}
       </AppText>
 
-      <Button
-        title={t('settings.title')}
-        variant="secondary"
-        onPress={onOpenSettings}
-        style={styles.firstButton}
-      />
-      <Button
-        title={t('staff.signOut')}
-        variant="ghost"
-        loading={signOut.isPending}
-        onPress={() => signOut.mutate()}
-        style={styles.button}
-      />
+      <View style={styles.actions}>
+        {profile?.role === 'admin' ? (
+          <Button title={t('staff.home.openDashboard')} onPress={onOpenDashboard} />
+        ) : null}
+        <Button title={t('settings.title')} variant="secondary" onPress={onOpenSettings} />
+        <Button
+          title={t('staff.signOut')}
+          variant="ghost"
+          loading={signOut.isPending}
+          onPress={() => signOut.mutate()}
+        />
+      </View>
     </Screen>
   );
 }
@@ -69,11 +70,9 @@ const createStyles = (theme: Theme) =>
       justifyContent: 'center',
       gap: theme.spacing.sm,
     },
-    firstButton: {
-      alignSelf: 'center',
+    actions: {
+      alignItems: 'center',
+      gap: theme.spacing.sm,
       marginTop: theme.spacing.xl,
-    },
-    button: {
-      alignSelf: 'center',
     },
   });

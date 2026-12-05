@@ -8,5 +8,10 @@ import { StaffHomeScreen } from '@/features/staff/ui/StaffHomeScreen';
  */
 export default function StaffHomeRoute() {
   const router = useRouter();
-  return <StaffHomeScreen onOpenSettings={() => router.push('/settings')} />;
+  return (
+    <StaffHomeScreen
+      onOpenSettings={() => router.push('/settings')}
+      onOpenDashboard={() => router.push('/staff/admin')}
+    />
+  );
 }

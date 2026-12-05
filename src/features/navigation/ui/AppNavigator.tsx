@@ -2,9 +2,9 @@ import { type Href, SplashScreen, Stack } from 'expo-router';
 import { useEffect } from 'react';
 
 import { StartupErrorScreen } from '@/features/onboarding/ui/StartupErrorScreen';
-import { useTheme } from '@/shared/theme';
 
 import { type AppGate, useAppGate } from '../application/useAppGate';
+import { useStackScreenOptions } from './stackScreenOptions';
 
 /**
  * Az app „kezdőképernyője” a kapuőr állapota szerint. Ha egy képernyő elérhetetlenné válik
@@ -14,6 +14,8 @@ export function homeOf(status: AppGate['status']): Href {
   switch (status) {
     case 'ready':
       return '/';
+    case 'maintenance':
+      return '/maintenance';
     case 'twoFactor':
       return '/staff/two-factor';
     case 'staff':
@@ -27,8 +29,10 @@ export function homeOf(status: AppGate['status']): Href {
 /**
  * A navigáció. A „kapuőr” (useAppGate) alapján dönti el, ki mely képernyőket érheti el:
  * - név nélkül csak az onboardingot (és a Beállításokat);
- * - az anonim felhasználó névvel az app anonim részét;
- * - a munkatárs (host, admin) 2FA előtt csak a 2FA képernyőt, utána a munkatársi részt.
+ * - az anonim felhasználó névvel az app anonim részét, karbantartás alatt csak a
+ *   „Karbantartás” képernyőt;
+ * - a munkatárs (host, admin) 2FA előtt csak a 2FA képernyőt, utána a munkatársi részt;
+ * - az admin dashboardot (`staff/admin`) csak az admin, 2FA után.
  *
  * Minden `Stack.Protected` a `redirectTo`-val az aktuális kezdőképernyőre visz. Enélkül az
  * Expo Router néha a Beállításokra lépne (azt mindenki elérheti).
@@ -36,7 +40,7 @@ export function homeOf(status: AppGate['status']): Href {
  * ⚠️ Ez csak a felületet rendezi. A valódi védelmet a szerver adja (RLS, 2FA a tokenben).
  */
 export function AppNavigator() {
-  const theme = useTheme();
+  const screenOptions = useStackScreenOptions();
   const gate = useAppGate();
 
   useEffect(() => {
@@ -51,33 +55,27 @@ export function AppNavigator() {
 
   const isAnonymousReady = gate.status === 'ready';
   const isStaff = gate.status === 'twoFactor' || gate.status === 'staff';
+  const isAdmin = gate.status === 'staff' && gate.role === 'admin';
   const home = homeOf(gate.status);
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        // A téma színei: így képernyőváltáskor nem villan fehéren a sötét téma
-        contentStyle: { backgroundColor: theme.colors.background },
-        // A fejléc színei a témából jönnek, így sötét témában is sötét a fejléc
-        headerStyle: { backgroundColor: theme.colors.background },
-        headerTitleStyle: { color: theme.colors.text },
-        // A „vissza” nyíl színe
-        headerTintColor: theme.colors.accent,
-        // Ne legyen vonal/árnyék a fejléc alatt: a háttérrel egybeolvad
-        headerShadowVisible: false,
-        // iOS: csak a nyíl látszik, az előző képernyő neve nem
-        headerBackButtonDisplayMode: 'minimal',
-      }}
-    >
+    <Stack screenOptions={screenOptions}>
       {/* Anonim, még fiók vagy név nélkül (és induláskor, amíg töltünk) */}
-      <Stack.Protected guard={!isAnonymousReady && !isStaff} redirectTo={home}>
+      <Stack.Protected
+        guard={gate.status === 'loading' || gate.status === 'onboarding'}
+        redirectTo={home}
+      >
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
 
       {/* Anonim, névvel */}
       <Stack.Protected guard={isAnonymousReady} redirectTo={home}>
         <Stack.Screen name="index" />
+      </Stack.Protected>
+
+      {/* Anonim, karbantartás alatt */}
+      <Stack.Protected guard={gate.status === 'maintenance'} redirectTo={home}>
+        <Stack.Screen name="maintenance" />
       </Stack.Protected>
 
       {/* Munkatárs: jelszóval belépett, a 2FA még hiányzik */}
@@ -90,13 +88,18 @@ export function AppNavigator() {
         <Stack.Screen name="staff/index" />
       </Stack.Protected>
 
+      {/* Az admin dashboard: a teljes staff/admin mappa (saját navigációval, lásd AdminNavigator) */}
+      <Stack.Protected guard={isAdmin} redirectTo={home}>
+        <Stack.Screen name="staff/admin" />
+      </Stack.Protected>
+
       {/* Mindenki, aki már bent van (anonim névvel, vagy munkatárs 2FA-val) */}
       <Stack.Protected guard={isAnonymousReady || gate.status === 'staff'} redirectTo={home}>
         <Stack.Screen name="settings/display-name" />
         <Stack.Screen name="design-system" />
       </Stack.Protected>
 
-      {/* A rejtett belépés: csak aki még nem munkatárs */}
+      {/* A rejtett belépés: csak aki még nem munkatárs (karbantartás alatt is) */}
       <Stack.Protected guard={!isStaff} redirectTo={home}>
         <Stack.Screen name="staff/login" />
       </Stack.Protected>

@@ -12,6 +12,7 @@ import {
 } from '@/test-utils/fakeServices';
 import { createTestProviders } from '@/test-utils/renderWithProviders';
 
+import { AdminNavigator } from './AdminNavigator';
 import { AppNavigator } from './AppNavigator';
 
 /** Egy „képernyő”, ami csak a nevét írja ki: itt a navigációt teszteljük, nem a képernyőket. */
@@ -31,6 +32,10 @@ const routes = {
   'staff/login': page('munkatárs belépés'),
   'staff/two-factor': page('2FA'),
   'staff/index': page('munkatársi kezdőképernyő'),
+  maintenance: page('karbantartás'),
+  'staff/admin/_layout': AdminNavigator,
+  'staff/admin/index': page('admin dashboard'),
+  'staff/admin/overview': page('áttekintés'),
 };
 
 /** Elindítja az „appot” a megadott címmel és szolgáltatásokkal. */
@@ -84,6 +89,41 @@ describe('AppNavigator', () => {
     await startApp(createFakeServices({ signedInAs: makeProfile() }), '/staff');
 
     await expectScreen('/', 'kezdőképernyő');
+  });
+
+  it('az admin 2FA-val megnyithatja a dashboardot és a szekcióit', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ role: 'admin' }),
+      aal: 'aal2',
+    });
+    await startApp(services);
+    await expectScreen('/staff', 'munkatársi kezdőképernyő');
+
+    await act(() => router.push('/staff/admin'));
+    await expectScreen('/staff/admin', 'admin dashboard');
+
+    await act(() => router.push('/staff/admin/overview'));
+    await expectScreen('/staff/admin/overview', 'áttekintés');
+  });
+
+  it('a host nem nyithatja meg az admin dashboardot, mélylinkkel sem', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile({ role: 'host' }), aal: 'aal2' });
+    await startApp(services, '/staff/admin/overview');
+
+    await expectScreen('/staff', 'munkatársi kezdőképernyő');
+
+    await act(() => router.push('/staff/admin'));
+    await expectScreen('/staff', 'munkatársi kezdőképernyő');
+  });
+
+  it('karbantartás alatt az anonim felhasználó a karbantartás képernyőt látja, a Beállításokat elérheti', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile(), maintenanceMode: true });
+    await startApp(services);
+
+    await expectScreen('/maintenance', 'karbantartás');
+
+    await act(() => router.push('/settings'));
+    await expectScreen('/settings', 'beállítások');
   });
 
   it('a teljes út: rejtett belépés → 2FA → munkatársi kezdőképernyő → kijelentkezés', async () => {

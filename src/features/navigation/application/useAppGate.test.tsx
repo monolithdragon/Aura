@@ -1,6 +1,7 @@
 import { act, waitFor } from '@testing-library/react-native';
 
 import { AppError } from '@/core/errors/AppError';
+import { MAINTENANCE_CHECK_INTERVAL_MS } from '@/features/app-settings/application/appSettingsQueries';
 import { useMyProfile } from '@/features/profile/application/profileQueries';
 import type { Profile } from '@/features/profile/domain/Profile';
 import {
@@ -135,7 +136,7 @@ describe('useAppGate', () => {
     });
   });
 
-  it('munkatárs 2FA-val: staff, név nélkül is (nem kerül az onboardingra)', async () => {
+  it('munkatárs 2FA-val: staff, a szerepkörével, név nélkül is (nem kerül az onboardingra)', async () => {
     const services = createFakeServices({
       signedInAs: makeProfile({ role: 'admin', displayName: null }),
       aal: 'aal2',
@@ -144,7 +145,7 @@ describe('useAppGate', () => {
     const { result } = await renderHookWithProviders(() => useAppGate(), { services });
 
     await waitFor(() => {
-      expect(result.current.status).toBe('staff');
+      expect(result.current).toEqual({ status: 'staff', role: 'admin' });
     });
   });
 
@@ -159,6 +160,66 @@ describe('useAppGate', () => {
     await act(() => services.twoFactor.verify('factor-host-1', FAKE_TOTP_CODE));
 
     expect(result.current.status).toBe('staff');
+  });
+
+  it('karbantartás alatt az anonim felhasználó: maintenance', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile(), maintenanceMode: true });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('maintenance');
+    });
+  });
+
+  it('karbantartás alatt a munkatárs továbbra is bejut (így az admin ki is tudja kapcsolni)', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ role: 'admin' }),
+      aal: 'aal2',
+      maintenanceMode: true,
+    });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current).toEqual({ status: 'staff', role: 'admin' });
+    });
+  });
+
+  it('ha a beállítások nem tölthetők be, nem akad el: jön az app', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+    services.appSettings.get.mockRejectedValueOnce(new AppError('NETWORK', 'Nincs internet'));
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('ready');
+    });
+  });
+
+  it('a karbantartás végén magától visszaáll (félpercenként megnézi)', async () => {
+    jest.useFakeTimers();
+    try {
+      const services = createFakeServices({ signedInAs: makeProfile() });
+      // Az első lekéréskor még karbantartás van, utána már nincs
+      services.appSettings.get.mockResolvedValueOnce({
+        maintenanceMode: true,
+        updatedAt: '2026-12-05T12:00:00Z',
+      });
+      const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+      await waitFor(() => {
+        expect(result.current.status).toBe('maintenance');
+      });
+
+      // Eltelik fél perc
+      await act(() => jest.advanceTimersByTimeAsync(MAINTENANCE_CHECK_INTERVAL_MS));
+
+      await waitFor(() => {
+        expect(result.current.status).toBe('ready');
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('a szerveren már nincs meg a fiók (pl. db reset után): kijelentkezik, és onboarding jön', async () => {
