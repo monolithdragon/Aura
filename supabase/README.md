@@ -2,7 +2,7 @@
 
 A backend „forráskódja”: az adatbázis szerkezete és a jogosultsági tesztek.
 
-- `config.jsonc` – a helyi Supabase beállításai – 5. feladat
+- `config.jsonc` – a helyi Supabase beállításai – 5. feladat (anonim belépés: 7. feladat)
 - `migrations/` – az adatbázis szerkezete, időrendben (SQL) – 6. feladattól
 - `tests/database/` – pgTAP tesztek: ki mit láthat és módosíthat – 6. feladattól
   - `00_security_baseline` – minden táblára és függvényre érvényes alapszabályok
