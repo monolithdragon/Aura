@@ -3,7 +3,14 @@
  * Új kategóriát csak akkor vegyél fel, ha a felületnek másképp kell reagálnia rá.
  */
 export type AppErrorCode =
-  'UNKNOWN' | 'CONFIG' | 'NETWORK' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION';
+  | 'UNKNOWN'
+  | 'CONFIG'
+  | 'NETWORK'
+  | 'RATE_LIMITED'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'VALIDATION';
 
 /**
  * Egységes hibatípus az egész alkalmazásban.
