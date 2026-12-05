@@ -4,6 +4,10 @@ import type { Translations } from './hu';
 export const de: Translations = {
   common: {
     appName: 'Aura',
+    retry: 'Erneut versuchen',
+    cancel: 'Abbrechen',
+    yes: 'ja',
+    no: 'nein',
   },
   home: {
     tagline: 'Hier hört dir immer jemand zu.',
@@ -44,6 +48,13 @@ export const de: Translations = {
       'Wir erreichen den Server nicht. Prüfe deine Internetverbindung und versuch es noch einmal.',
     rateLimited: 'Zu viele Versuche. Warte kurz und versuch es noch einmal.',
     unknown: 'Etwas ist schiefgelaufen. Versuch es noch einmal.',
+    forbidden: 'Dazu hast du keine Berechtigung.',
+  },
+  maintenance: {
+    title: 'Wartung',
+    message:
+      'Aura wird gerade gewartet, wir sind bald zurück. Dein Konto und deine Gespräche sind sicher.',
+    autoCheck: 'Die App prüft auch selbst alle 30 Sekunden, ob die Wartung vorbei ist.',
   },
   startup: {
     title: 'Keine Verbindung',
@@ -53,6 +64,7 @@ export const de: Translations = {
   },
   staff: {
     roles: {
+      anonymous: 'anonym',
       host: 'Host',
       admin: 'Admin',
     },
@@ -100,7 +112,58 @@ export const de: Translations = {
       greetingNoName: 'Hallo!',
       signedInAs: 'Du bist als Mitarbeiter:in angemeldet ({{role}}).',
       placeholder: 'Deine Gespräche erscheinen bald hier.',
+      openDashboard: 'Admin-Dashboard',
     },
+  },
+  admin: {
+    dashboard: {
+      title: 'Admin-Dashboard',
+      intro: 'Hier stellst du die App ein. Jede Änderung wird im Protokoll festgehalten.',
+    },
+    overview: {
+      title: 'Übersicht',
+      description: 'Wie viele Hosts und anonyme Nutzer es gibt',
+      privacy: 'Nur Gesamtzahlen. Diese Ansicht zeigt nie Nachrichten oder persönliche Daten.',
+      hosts: 'Hosts',
+      active: 'Aktiv',
+      inactive: 'Gesperrt',
+      anonymous: 'Anonyme Nutzer',
+      total: 'Gesamt',
+      named: 'Mit Namen',
+      newLast7Days: 'Neu (7 Tage)',
+    },
+    auditLog: {
+      title: 'Protokoll',
+      description: 'Wer hat wann was geändert',
+      empty: 'Das Protokoll hat noch keine Einträge.',
+      end: 'Keine weiteren Einträge.',
+      unknownActor: 'aus der Datenbank (z. B. Studio)',
+      created: 'neu',
+      deleted: 'gelöscht',
+      tables: {
+        profiles: 'Profil',
+        appSettings: 'App-Einstellungen',
+      },
+      fields: {
+        role: 'Rolle',
+        isActive: 'Aktiv',
+        displayName: 'Name',
+        maintenanceMode: 'Wartungsmodus',
+      },
+    },
+  },
+  appSettings: {
+    title: 'App-Einstellungen',
+    description: 'Wartungsmodus',
+    maintenance: {
+      label: 'Wartungsmodus',
+      description:
+        'Wenn er an ist, sehen anonyme Nutzer den Bildschirm „Wartung“. Mitarbeitende (auch du) können die App weiter nutzen.',
+      confirmTitle: 'Wartungsmodus einschalten?',
+      confirmMessage: 'Bis du ihn ausschaltest, können anonyme Nutzer die App nicht verwenden.',
+      confirm: 'Einschalten',
+    },
+    updatedAt: 'Zuletzt geändert: {{date}}',
   },
   theme: {
     label: 'Design',

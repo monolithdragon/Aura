@@ -4,6 +4,10 @@ import type { Translations } from './hu';
 export const en: Translations = {
   common: {
     appName: 'Aura',
+    retry: 'Try again',
+    cancel: 'Cancel',
+    yes: 'yes',
+    no: 'no',
   },
   home: {
     tagline: 'Someone here always listens.',
@@ -41,6 +45,13 @@ export const en: Translations = {
     network: "We can't reach the server. Check your internet connection and try again.",
     rateLimited: 'Too many attempts. Wait a little and try again.',
     unknown: 'Something went wrong. Please try again.',
+    forbidden: "You don't have permission to do this.",
+  },
+  maintenance: {
+    title: 'Maintenance',
+    message:
+      "Aura is under maintenance right now. We'll be back soon. Your account and your conversations are safe.",
+    autoCheck: 'The app also checks by itself every 30 seconds whether it is over.',
   },
   startup: {
     title: 'No connection',
@@ -50,6 +61,7 @@ export const en: Translations = {
   },
   staff: {
     roles: {
+      anonymous: 'anonymous',
       host: 'host',
       admin: 'admin',
     },
@@ -95,7 +107,58 @@ export const en: Translations = {
       greetingNoName: 'Hi!',
       signedInAs: 'You are signed in as staff ({{role}}).',
       placeholder: 'Your conversations will show up here soon.',
+      openDashboard: 'Admin dashboard',
     },
+  },
+  admin: {
+    dashboard: {
+      title: 'Admin dashboard',
+      intro: 'Configure the app here. Every change you make is recorded in the log.',
+    },
+    overview: {
+      title: 'Overview',
+      description: 'How many hosts and anonymous users there are',
+      privacy: 'Totals only. This view never shows messages or personal data.',
+      hosts: 'Hosts',
+      active: 'Active',
+      inactive: 'Disabled',
+      anonymous: 'Anonymous users',
+      total: 'Total',
+      named: 'With a name',
+      newLast7Days: 'New (7 days)',
+    },
+    auditLog: {
+      title: 'Log',
+      description: 'Who changed what, and when',
+      empty: 'The log has no entries yet.',
+      end: 'No more entries.',
+      unknownActor: 'from the database (e.g. Studio)',
+      created: 'new',
+      deleted: 'deleted',
+      tables: {
+        profiles: 'Profile',
+        appSettings: 'App settings',
+      },
+      fields: {
+        role: 'Role',
+        isActive: 'Active',
+        displayName: 'Name',
+        maintenanceMode: 'Maintenance mode',
+      },
+    },
+  },
+  appSettings: {
+    title: 'App settings',
+    description: 'Maintenance mode',
+    maintenance: {
+      label: 'Maintenance mode',
+      description:
+        'When on, anonymous users see the “Maintenance” screen. Staff (you too) can keep using the app.',
+      confirmTitle: 'Turn on maintenance mode?',
+      confirmMessage: 'Anonymous users cannot use the app until you turn it off.',
+      confirm: 'Turn on',
+    },
+    updatedAt: 'Last changed: {{date}}',
   },
   theme: {
     label: 'Theme',
