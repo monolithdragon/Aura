@@ -1,15 +1,20 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getVersionLabel } from '@/core/config/appInfo';
 import { useMyProfile } from '@/features/profile/application/profileQueries';
+import { isStaffRole } from '@/features/profile/domain/Profile';
 import { useLanguageStore, useTranslation } from '@/shared/i18n';
 import { THEME_MODES, type Theme, useThemedStyles, useThemeStore } from '@/shared/theme';
 import { AccentPicker, AppText, Card, LanguagePicker, Screen, SegmentedControl } from '@/shared/ui';
 
+import { createTapCounter, SECRET_TAP_COUNT, SECRET_TAP_MAX_GAP_MS } from '../domain/tapCounter';
+
 export type SettingsScreenProps = {
   /** A névváltoztatás megnyitása (Profil → Felhasználónév) */
   onEditDisplayName: () => void;
+  /** A rejtett staff belépés megnyitása (7 gyors koppintás a verziószámra) */
+  onSecretUnlock?: () => void;
 };
 
 /**
@@ -17,10 +22,22 @@ export type SettingsScreenProps = {
  * A megjelenés és a nyelv azonnal látszik, és a telefonra mentődik (lásd themeStore, languageStore).
  * A Profil csoport csak akkor látszik, ha már van fiók és név (az onboarding előtt nincs).
  */
-export function SettingsScreen({ onEditDisplayName }: SettingsScreenProps) {
+export function SettingsScreen({ onEditDisplayName, onSecretUnlock }: SettingsScreenProps) {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { data: profile } = useMyProfile();
+  // A számláló egyszer jön létre, és az újrarajzolások között is megmarad
+  const [secretTaps] = useState(() =>
+    createTapCounter({ taps: SECRET_TAP_COUNT, maxGapMs: SECRET_TAP_MAX_GAP_MS }),
+  );
+  // A már bejelentkezett munkatársnak nincs mit megnyitnia
+  const isStaff = profile ? isStaffRole(profile.role) : false;
+
+  const onVersionPress = () => {
+    if (!isStaff && secretTaps.tap()) {
+      onSecretUnlock?.();
+    }
+  };
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
   const accent = useThemeStore((state) => state.accent);
@@ -69,11 +86,13 @@ export function SettingsScreen({ onEditDisplayName }: SettingsScreenProps) {
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.about')}>
-        {/* A 8. feladatban erre a sorra épül a rejtett belépés (7 koppintás) */}
-        <View accessible style={styles.infoRow}>
+        {/* Rejtett staff belépés: 7 gyors koppintás. Szándékosan nincs „gomb” szerepe és
+            visszajelzése: az anonim felhasználó ne vegye észre. (A valódi védelem a jelszó
+            és a 2FA, ez csak kényelmi rejtés.) */}
+        <Pressable accessible onPress={onVersionPress} style={styles.infoRow}>
           <AppText>{t('settings.version')}</AppText>
           <AppText color="textSecondary">{getVersionLabel()}</AppText>
-        </View>
+        </Pressable>
       </SettingsSection>
 
       <AppText variant="caption" color="textSecondary" align="center">

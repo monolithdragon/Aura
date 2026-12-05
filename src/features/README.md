@@ -14,12 +14,15 @@ A domain semmitől nem függ. Részletek: `docs/ARCHITECTURE.md`, 5. fejezet.
 
 **Feature-ök közötti hivatkozás:** egy feature használhatja egy másik `application/` hookjait,
 `domain/` típusait vagy `ui/` komponenseit, de csak egy irányban: körbe nem hivatkozhatnak
-egymásra (pl. `onboarding → profile → auth`, visszafelé soha).
+egymásra (pl. `staff → profile → auth`, visszafelé soha). A `navigation` mindenkire építhet,
+rá viszont senki.
 
-| Feature           | Tartalom                                                            | Feladat |
-| ----------------- | ------------------------------------------------------------------- | ------- |
-| `design-showcase` | Fejlesztői nézet az alap komponensekről                             | 2.      |
-| `settings`        | Beállítások képernyő                                                | 4., 7.  |
-| `auth`            | Bejelentkezés, munkamenet (`SessionProvider`, `useSession`)         | 7.      |
-| `profile`         | Profil, felhasználónév, véletlen álnév, névváltoztatás              | 7.      |
-| `onboarding`      | Első indítás: névválasztás, a „kapuőr” (`useAppGate`), hibaképernyő | 7.      |
+| Feature           | Tartalom                                                                               | Feladat    |
+| ----------------- | -------------------------------------------------------------------------------------- | ---------- |
+| `design-showcase` | Fejlesztői nézet az alap komponensekről                                                | 2.         |
+| `settings`        | Beállítások képernyő, a rejtett belépés (7 koppintás a verziószámra)                   | 4., 7., 8. |
+| `auth`            | Bejelentkezés, munkamenet (`SessionProvider`, `useSession`), 2FA (`TwoFactorService`)  | 7., 8.     |
+| `profile`         | Profil, felhasználónév, véletlen álnév, névváltoztatás                                 | 7.         |
+| `onboarding`      | Első indítás: névválasztás, hibaképernyő                                               | 7.         |
+| `staff`           | Munkatársi belépés, a 2FA beállítása és kódja, munkatársi kezdőképernyő, kijelentkezés | 8.         |
+| `navigation`      | Ki mit láthat: a „kapuőr” (`useAppGate`) és a navigáció (`AppNavigator`)               | 7., 8.     |

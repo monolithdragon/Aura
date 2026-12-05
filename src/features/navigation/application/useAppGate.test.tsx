@@ -3,7 +3,12 @@ import { act, waitFor } from '@testing-library/react-native';
 import { AppError } from '@/core/errors/AppError';
 import { useMyProfile } from '@/features/profile/application/profileQueries';
 import type { Profile } from '@/features/profile/domain/Profile';
-import { createFakeServices, makeProfile } from '@/test-utils/fakeServices';
+import {
+  createFakeServices,
+  FAKE_TOTP_CODE,
+  makeProfile,
+  makeStaffAccount,
+} from '@/test-utils/fakeServices';
 import { renderHookWithProviders } from '@/test-utils/renderWithProviders';
 
 import { type AppGate, useAppGate } from './useAppGate';
@@ -118,6 +123,42 @@ describe('useAppGate', () => {
     await waitFor(() => {
       expect(result.current.gate.status).toBe('ready');
     });
+  });
+
+  it('munkatárs jelszóval, de még 2FA nélkül: twoFactor', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile({ role: 'host' }), aal: 'aal1' });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('twoFactor');
+    });
+  });
+
+  it('munkatárs 2FA-val: staff, név nélkül is (nem kerül az onboardingra)', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ role: 'admin', displayName: null }),
+      aal: 'aal2',
+    });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('staff');
+    });
+  });
+
+  it('a helyes 2FA kód után azonnal staff', async () => {
+    const services = createFakeServices({ staff: [makeStaffAccount()] });
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+    await act(() => services.auth.signInWithPassword('host@aura.test', 'jelszo-12345'));
+    await waitFor(() => {
+      expect(result.current.status).toBe('twoFactor');
+    });
+
+    await act(() => services.twoFactor.verify('factor-host-1', FAKE_TOTP_CODE));
+
+    expect(result.current.status).toBe('staff');
   });
 
   it('a szerveren már nincs meg a fiók (pl. db reset után): kijelentkezik, és onboarding jön', async () => {

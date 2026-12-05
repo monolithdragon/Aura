@@ -41,12 +41,32 @@ export function fromAuthError(error: unknown): AppError {
     if (error.status === 429) {
       return new AppError('RATE_LIMITED', error.message, error);
     }
+    // Hibás e-mail-cím vagy jelszó (a szerver szándékosan nem árulja el, melyik)
+    if (error.code === 'invalid_credentials') {
+      return new AppError('UNAUTHORIZED', error.message, error);
+    }
+    // Hibás 2FA kód (vagy elkésett: a kód 30 másodpercenként változik)
+    if (error.code === 'mfa_verification_failed') {
+      return new AppError('VALIDATION', error.message, error);
+    }
     // Fejlesztői hiba: a Supabase-ben nincs bekapcsolva az anonim belépés
     if (error.code === 'anonymous_provider_disabled') {
       return new AppError(
         'CONFIG',
         'Az anonim belépés ki van kapcsolva. Helyben: supabase/config.jsonc → ' +
           'enable_anonymous_sign_ins, a felhőben: Dashboard → Authentication → Sign In / Providers.',
+        error,
+      );
+    }
+    // Fejlesztői hiba: a Supabase-ben nincs bekapcsolva a hitelesítő appos 2FA (TOTP)
+    if (
+      error.code === 'mfa_totp_enroll_not_enabled' ||
+      error.code === 'mfa_totp_verify_not_enabled'
+    ) {
+      return new AppError(
+        'CONFIG',
+        'A kétlépcsős azonosítás (TOTP) ki van kapcsolva. Helyben: supabase/config.jsonc → ' +
+          'auth.mfa.totp, a felhőben: Dashboard → Authentication → Multi-Factor.',
         error,
       );
     }

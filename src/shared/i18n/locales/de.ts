@@ -25,7 +25,8 @@ export const de: Translations = {
       rollLabel: 'Anderer zufälliger Name',
       rerolled: 'Dieser Name war schon vergeben, deshalb hast du einen neuen bekommen.',
       save: 'Speichern',
-      changeIntro: 'Unter diesem Namen sehen dich die Hosts. Du kannst ihn jederzeit ändern.',
+      changeIntro:
+        'Unter diesem Namen sehen dich die anderen in Gesprächen. Du kannst ihn jederzeit ändern.',
       editHint: 'Öffnet die Namensänderung',
       errors: {
         tooShort: 'Mindestens {{min}} Zeichen.',
@@ -49,6 +50,57 @@ export const de: Translations = {
     message:
       'Wir erreichen den Server gerade nicht. Dein Konto ist sicher, es fehlt nur die Verbindung. Prüfe dein Internet und versuch es noch einmal.',
     retry: 'Erneut versuchen',
+  },
+  staff: {
+    roles: {
+      host: 'Host',
+      admin: 'Admin',
+    },
+    signOut: 'Abmelden',
+    login: {
+      title: 'Anmeldung für Mitarbeitende',
+      intro: 'Diese Anmeldung ist für die Hosts und den Admin.',
+      anonymousWarning:
+        'Achtung: Auf diesem Handy bist du gerade anonym als {{name}} angemeldet. Wenn du dich als Mitarbeiter:in anmeldest, geht dieses anonyme Konto mit seinen Gesprächen auf diesem Handy verloren.',
+      email: 'E-Mail-Adresse',
+      password: 'Passwort',
+      submit: 'Anmelden',
+      errors: {
+        emailRequired: 'Gib deine E-Mail-Adresse ein.',
+        passwordRequired: 'Gib dein Passwort ein.',
+        invalidCredentials: 'E-Mail-Adresse oder Passwort ist falsch.',
+        notStaff:
+          'Das ist kein Mitarbeiterkonto. Bitte den Admin, deine Rolle einzustellen, und melde dich dann erneut an.',
+      },
+    },
+    twoFactor: {
+      title: 'Zwei-Faktor-Authentifizierung',
+      setupIntro:
+        'Für Mitarbeiterkonten ist die Zwei-Faktor-Authentifizierung Pflicht: Neben dem Passwort brauchst du einen 6-stelligen Code aus einer Authenticator-App. Installiere eine (z. B. Google Authenticator oder Microsoft Authenticator) und starte dann die Einrichtung.',
+      start: 'Einrichtung starten',
+      addStep: '1. Füge Aura in deiner Authenticator-App hinzu.',
+      openApp: 'In der Authenticator-App öffnen',
+      openAppFailed:
+        'Wir haben keine Authenticator-App gefunden, die das öffnen kann. Füge Aura manuell mit dem Schlüssel unten hinzu.',
+      manualKey: 'Oder füge Aura manuell mit diesem Schlüssel hinzu (Konto: Aura):',
+      codeStep: '2. Gib den 6-stelligen Code ein, den die App anzeigt.',
+      verifyIntro: 'Gib den 6-stelligen Code aus deiner Authenticator-App ein.',
+      codeLabel: '6-stelliger Code',
+      verify: 'Bestätigen',
+      lostDevice:
+        'Handy verloren oder neu? Bitte den Admin, deine Zwei-Faktor-Authentifizierung zurückzusetzen.',
+      errors: {
+        invalidFormat: 'Der Code hat 6 Ziffern.',
+        wrongCode:
+          'Falscher Code. Schau noch einmal in die App: Der Code ändert sich alle 30 Sekunden.',
+      },
+    },
+    home: {
+      greeting: 'Hallo, {{name}}!',
+      greetingNoName: 'Hallo!',
+      signedInAs: 'Du bist als Mitarbeiter:in angemeldet ({{role}}).',
+      placeholder: 'Deine Gespräche erscheinen bald hier.',
+    },
   },
   theme: {
     label: 'Design',

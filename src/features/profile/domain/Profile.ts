@@ -1,6 +1,14 @@
 /** Az app szerepkörei (az adatbázisban: `profiles.role`). */
 export type UserRole = 'anonymous' | 'host' | 'admin';
 
+/** A munkatársak szerepkörei: nekik jelszavuk és kötelező 2FA-juk van. */
+export type StaffRole = Exclude<UserRole, 'anonymous'>;
+
+/** Munkatárs-e (host vagy admin)? */
+export function isStaffRole(role: UserRole): role is StaffRole {
+  return role === 'host' || role === 'admin';
+}
+
 /** Egy felhasználó profilja. */
 export type Profile = {
   id: string;

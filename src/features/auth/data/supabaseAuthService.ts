@@ -1,11 +1,16 @@
-import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  isAuthRetryableFetchError,
+  type Session,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 
 import { AppError } from '@/core/errors/AppError';
 import { createLogger } from '@/core/logger/logger';
 import type { Database } from '@/infrastructure/supabase/database.types';
 import { fromAuthError } from '@/infrastructure/supabase/errors';
 
-import type { AuthService, RestoredSession } from '../domain/AuthService';
+import type { AuthService, RestoredSession, SessionUser } from '../domain/AuthService';
+import { readAssuranceLevel } from './accessToken';
 
 const logger = createLogger('AuthService');
 
@@ -26,6 +31,11 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+/** A Supabase munkamenetéből a számunkra fontos rész: ki van bent, és milyen erős a belépése. */
+function toSessionUser(session: Session): SessionUser {
+  return { id: session.user.id, aal: readAssuranceLevel(session.access_token) };
+}
+
 /**
  * Az AuthService megvalósítása Supabase Authtal. A munkamenetet a Supabase kliens
  * menti a telefonra (titkosítva, lásd secureSessionStorage.ts) és újítja meg.
@@ -35,7 +45,8 @@ export function createSupabaseAuthService(supabase: SupabaseClient<Database>): A
     try {
       const { data, error } = await supabase.auth.getSession();
       if (data.session) {
-        return { status: 'signedIn', userId: data.session.user.id };
+        const user = toSessionUser(data.session);
+        return { status: 'signedIn', userId: user.id, aal: user.aal };
       }
       // Van mentett munkamenet, de lejárt, és a megújításhoz nem érjük el a szervert.
       // A Supabase ilyenkor is null-t ad, de a munkamenetet megtartja: NEM jelentkeztetünk ki.
@@ -67,7 +78,8 @@ export function createSupabaseAuthService(supabase: SupabaseClient<Database>): A
         if (event === 'INITIAL_SESSION') {
           return;
         }
-        listener(session?.user.id ?? null);
+        // Belépés, kilépés, 2FA (MFA_CHALLENGE_VERIFIED) és a belépőjegy megújítása is ide fut
+        listener(session ? toSessionUser(session) : null);
       });
       return () => data.subscription.unsubscribe();
     },
@@ -79,6 +91,14 @@ export function createSupabaseAuthService(supabase: SupabaseClient<Database>): A
       }
       if (!data.user) {
         throw new AppError('UNKNOWN', 'Az anonim belépés nem adott vissza felhasználót.');
+      }
+      return data.user.id;
+    },
+
+    async signInWithPassword(email, password) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        throw fromAuthError(error);
       }
       return data.user.id;
     },
