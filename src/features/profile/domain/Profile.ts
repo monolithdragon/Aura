@@ -1,0 +1,28 @@
+/** Az app szerepkörei (az adatbázisban: `profiles.role`). */
+export type UserRole = 'anonymous' | 'host' | 'admin';
+
+/** Egy felhasználó profilja. */
+export type Profile = {
+  id: string;
+  role: UserRole;
+  /** A megjelenített név. `null`, amíg az onboardingon nem választott nevet. */
+  displayName: string | null;
+};
+
+/** A profilok elérése. A megvalósítás a data rétegben van (supabaseProfileRepository.ts). */
+export interface ProfileRepository {
+  /** Egy felhasználó profilja. `null`, ha nincs ilyen (pl. a fiókot törölték). */
+  getProfile(userId: string): Promise<Profile | null>;
+  /**
+   * Beállítja a bejelentkezett felhasználó nevét, és a mentett nevet adja vissza.
+   * Elutasított névnél `DisplayNameError`-t, más hibánál `AppError`-t dob.
+   */
+  updateDisplayName(name: string): Promise<string>;
+}
+
+// A ProfileRepository felvétele az app szolgáltatásai közé (lásd core/di/ServiceProvider.tsx)
+declare module '@/core/di/ServiceProvider' {
+  interface Services {
+    profiles: ProfileRepository;
+  }
+}
