@@ -1,0 +1,90 @@
+import { act, waitFor } from '@testing-library/react-native';
+
+import { AppError } from '@/core/errors/AppError';
+import { createFakeServices, makeProfile } from '@/test-utils/fakeServices';
+import { renderHookWithProviders } from '@/test-utils/renderWithProviders';
+
+import { type AppGate, useAppGate } from './useAppGate';
+
+/** Megnyomja az „Újrapróbálás”-t (csak `error` állapotban van ilyen). */
+async function retry(gate: AppGate) {
+  if (gate.status !== 'error') {
+    throw new Error(`error állapotot vártunk, de ez jött: ${gate.status}`);
+  }
+  await act(() => gate.retry());
+}
+
+describe('useAppGate', () => {
+  it('fiók nélkül: onboarding', async () => {
+    const { result } = await renderHookWithProviders(() => useAppGate());
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('onboarding');
+    });
+  });
+
+  it('van fiók és név: ready', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('ready');
+    });
+  });
+
+  it('van fiók, de még nincs neve: onboarding (új fiók nélkül)', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile({ displayName: null }) });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('onboarding');
+    });
+    expect(services.auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('elérhetetlen szerver mentett fiókkal: hiba, majd újrapróbálás után ready', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+    services.auth.restoreSession.mockResolvedValueOnce({ status: 'unreachable' });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+
+    await retry(result.current);
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('ready');
+    });
+  });
+
+  it('a profil nem tölthető be: hiba, majd újrapróbálás után ready', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+    services.profiles.getProfile.mockRejectedValueOnce(new AppError('NETWORK', 'Nincs internet'));
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+
+    await retry(result.current);
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('ready');
+    });
+  });
+
+  it('a szerveren már nincs meg a fiók (pl. db reset után): kijelentkezik, és onboarding jön', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+    services.profiles.getProfile.mockResolvedValueOnce(null);
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('onboarding');
+    });
+    expect(services.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+});
