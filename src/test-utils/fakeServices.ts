@@ -1,5 +1,11 @@
 import type { Services } from '@/core/di/ServiceProvider';
 import { AppError } from '@/core/errors/AppError';
+import {
+  AUDIT_LOG_PAGE_SIZE,
+  type AdminOverview,
+  type AuditEntry,
+} from '@/features/admin/domain/AdminRepository';
+import type { AppSettings, AppSettingsChange } from '@/features/app-settings/domain/AppSettings';
 import type {
   AssuranceLevel,
   RestoredSession,
@@ -11,6 +17,22 @@ import type { Profile } from '@/features/profile/domain/Profile';
 /** Egy tesztprofil. Alapból egy anonim felhasználó, akinek már van neve. */
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
   return { id: 'user-1', role: 'anonymous', displayName: 'Csendes Bagoly', ...overrides };
+}
+
+/** Egy naplóbejegyzés a tesztekhez. Alapból: valaki SQL-ből hosttá tett egy felhasználót. */
+export function makeAuditEntry(overrides: Partial<AuditEntry> = {}): AuditEntry {
+  return {
+    id: 1,
+    createdAt: '2026-12-05T14:30:00Z',
+    actorId: null,
+    actorName: null,
+    table: 'profiles',
+    recordId: 'host-1',
+    action: 'UPDATE',
+    oldData: { id: 'host-1', role: 'anonymous', display_name: 'Napsugár' },
+    newData: { id: 'host-1', role: 'host', display_name: 'Napsugár' },
+    ...overrides,
+  };
 }
 
 /** Az „ál” hitelesítő app titkos kulcsa és az egyetlen kód, amit a „szerver” elfogad. */
@@ -45,6 +67,10 @@ export type FakeServicesOptions = {
   otherProfiles?: Profile[];
   /** Munkatársi fiókok, amelyekkel e-mail-címmel és jelszóval be lehet lépni */
   staff?: FakeStaffAccount[];
+  /** Be van-e kapcsolva a karbantartási mód (alapból nincs) */
+  maintenanceMode?: boolean;
+  /** A napló bejegyzései induláskor (alapból üres) */
+  auditLog?: AuditEntry[];
 };
 
 /** A „szerveren” foglalt nevek (a valódi lista az adatbázisban van). */
@@ -63,6 +89,8 @@ export function createFakeServices({
   aal = 'aal1',
   otherProfiles = [],
   staff = [],
+  maintenanceMode = false,
+  auditLog = [],
 }: FakeServicesOptions = {}) {
   const profiles = new Map<string, Profile>();
   for (const profile of [
@@ -77,6 +105,9 @@ export function createFakeServices({
     staff.filter((account) => account.twoFactor).map((account) => account.profile.id),
   );
   let currentUser: SessionUser | null = signedInAs ? { id: signedInAs.id, aal } : null;
+  let settings: AppSettings = { maintenanceMode, updatedAt: '2026-12-05T12:00:00Z' };
+  // A napló, a legújabb bejegyzés elöl (mint a szerveren)
+  const auditEntries = [...auditLog].sort((a, b) => b.id - a.id);
   let nextUserNumber = 1;
   const listeners = new Set<(user: SessionUser | null) => void>();
 
@@ -92,6 +123,15 @@ export function createFakeServices({
       throw new AppError('UNAUTHORIZED', 'not_authenticated');
     }
     return currentUser;
+  }
+
+  /** Csak az admin, 2FA-val (mint a szerveren a private.require_admin), különben hiba. */
+  function requireAdmin(): SessionUser {
+    const user = requireUser();
+    if (profiles.get(user.id)?.role !== 'admin' || user.aal !== 'aal2') {
+      throw new AppError('FORBIDDEN', 'forbidden');
+    }
+    return user;
   }
 
   const auth = {
@@ -171,7 +211,60 @@ export function createFakeServices({
     }),
   };
 
-  return { auth, twoFactor, profiles: profileRepository } satisfies Services;
+  const admin = {
+    getOverview: jest.fn(async (): Promise<AdminOverview> => {
+      requireAdmin();
+      const all = [...profiles.values()];
+      const anonymous = all.filter((profile) => profile.role === 'anonymous');
+      return {
+        activeHosts: all.filter((profile) => profile.role === 'host').length,
+        inactiveHosts: 0,
+        anonymousUsers: anonymous.length,
+        namedAnonymousUsers: anonymous.filter((profile) => profile.displayName).length,
+        newAnonymousUsers7d: anonymous.length,
+      };
+    }),
+    getAuditLog: jest.fn(async (beforeId?: number) => {
+      requireAdmin();
+      return auditEntries
+        .filter((entry) => beforeId === undefined || entry.id < beforeId)
+        .slice(0, AUDIT_LOG_PAGE_SIZE);
+    }),
+  };
+
+  const appSettings = {
+    get: jest.fn(async () => {
+      requireUser();
+      return settings;
+    }),
+    update: jest.fn(async (change: AppSettingsChange) => {
+      const user = requireAdmin();
+      const before = settings;
+      settings = { ...settings, ...change, updatedAt: new Date().toISOString() };
+      // A valódi szerveren ezt a naplózó trigger csinálja (6. feladat)
+      auditEntries.unshift(
+        makeAuditEntry({
+          id: (auditEntries[0]?.id ?? 0) + 1,
+          createdAt: settings.updatedAt,
+          actorId: user.id,
+          actorName: profiles.get(user.id)?.displayName ?? null,
+          table: 'app_settings',
+          recordId: 'true',
+          oldData: { id: true, maintenance_mode: before.maintenanceMode },
+          newData: { id: true, maintenance_mode: settings.maintenanceMode },
+        }),
+      );
+      return settings;
+    }),
+  };
+
+  return {
+    auth,
+    twoFactor,
+    profiles: profileRepository,
+    admin,
+    appSettings,
+  } satisfies Services;
 }
 
 export type FakeServices = ReturnType<typeof createFakeServices>;
