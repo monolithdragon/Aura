@@ -67,6 +67,42 @@ describe('SettingsScreen', () => {
     expect(screen.queryByRole('header', { name: 'Profil' })).toBeNull();
   });
 
+  it('7 gyors koppintás a verziószámra megnyitja a rejtett belépést', async () => {
+    const onSecretUnlock = jest.fn();
+    await renderWithProviders(
+      <SettingsScreen onEditDisplayName={jest.fn()} onSecretUnlock={onSecretUnlock} />,
+    );
+    const version = screen.getByText('1.2.3 · development');
+
+    for (let i = 0; i < 6; i++) {
+      await fireEvent.press(version);
+    }
+    expect(onSecretUnlock).not.toHaveBeenCalled();
+
+    await fireEvent.press(version);
+    expect(onSecretUnlock).toHaveBeenCalledTimes(1);
+  });
+
+  it('bejelentkezett munkatársnál a koppintás nem nyit semmit', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ id: 'host-1', role: 'host', displayName: 'Napsugár' }),
+      aal: 'aal2',
+    });
+    const onSecretUnlock = jest.fn();
+    await renderWithProviders(
+      <SettingsScreen onEditDisplayName={jest.fn()} onSecretUnlock={onSecretUnlock} />,
+      { services },
+    );
+    // Megvárjuk a profilt (addig a képernyő még nem tudja, hogy munkatárs)
+    await screen.findByText('Napsugár');
+
+    for (let i = 0; i < 7; i++) {
+      await fireEvent.press(screen.getByText('1.2.3 · development'));
+    }
+
+    expect(onSecretUnlock).not.toHaveBeenCalled();
+  });
+
   it('bejelentkezve látszik a név, és megnyomva a névváltoztatásra visz', async () => {
     const services = createFakeServices({
       signedInAs: makeProfile({ displayName: 'Csendes Bagoly' }),
