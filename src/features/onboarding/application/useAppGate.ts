@@ -47,8 +47,10 @@ export function useAppGate(): AppGate {
       if (profile.data) {
         return profile.data.displayName ? { status: 'ready' } : { status: 'onboarding' };
       }
-      // Még nincs adat, de a lekérdezés hibára futott (pl. nincs internet)
-      if (profile.isError) {
+      // Még nincs adat, és a lekérdezés már legalább egyszer hibára futott (pl. nincs internet).
+      // Az `errorUpdatedAt` újrapróbálás közben is megmarad (az `isError` nem), így addig is a
+      // hibaképernyő látszik, és nem villan fel az onboarding egy bejelentkezett felhasználónak.
+      if (profile.errorUpdatedAt > 0) {
         return { status: 'error', retry: profile.refetch };
       }
       // Még töltődik, vagy épp kijelentkezünk (accountMissing)

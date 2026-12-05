@@ -5,6 +5,13 @@ import { secureSessionStorage } from '@/infrastructure/storage/secureSessionStor
 
 import { supabaseConfig } from './config';
 import type { Database } from './database.types';
+import { createFetchWithTimeout } from './fetchWithTimeout';
+
+/**
+ * Legfeljebb ennyit (ms) várunk egy kérés válaszára. Utána hálózati hibának számít,
+ * és az app hibaüzenetet mutat, ahelyett hogy percekig várna.
+ */
+const REQUEST_TIMEOUT_MS = 10_000;
 
 /**
  * Az app egyetlen Supabase kliense.
@@ -15,6 +22,10 @@ import type { Database } from './database.types';
  * ⚠️ Képernyők és komponensek NE importálják közvetlenül – csak a feature-ök data rétege.
  */
 export const supabase = createClient<Database>(supabaseConfig.url, supabaseConfig.publishableKey, {
+  global: {
+    // Minden kérés (adat, RPC, bejelentkezés) időkorláttal megy (lásd fetchWithTimeout.ts)
+    fetch: createFetchWithTimeout(REQUEST_TIMEOUT_MS),
+  },
   auth: {
     // A munkamenet titkosítva kerül a telefonra (lásd secureSessionStorage.ts)
     storage: secureSessionStorage,

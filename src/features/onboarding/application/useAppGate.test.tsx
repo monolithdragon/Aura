@@ -1,6 +1,8 @@
 import { act, waitFor } from '@testing-library/react-native';
 
 import { AppError } from '@/core/errors/AppError';
+import { useMyProfile } from '@/features/profile/application/profileQueries';
+import type { Profile } from '@/features/profile/domain/Profile';
 import { createFakeServices, makeProfile } from '@/test-utils/fakeServices';
 import { renderHookWithProviders } from '@/test-utils/renderWithProviders';
 
@@ -73,6 +75,48 @@ describe('useAppGate', () => {
 
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
+    });
+  });
+
+  it('újrapróbálás közben is a hibaképernyő marad (nem villan fel az onboarding)', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+    services.profiles.getProfile.mockRejectedValueOnce(new AppError('NETWORK', 'Nincs internet'));
+    // A kapuőr mellett a profil lekérésének állapotát is figyeljük (ugyanazt a lekérdezést látják)
+    const { result } = await renderHookWithProviders(
+      () => ({ gate: useAppGate(), profile: useMyProfile() }),
+      { services },
+    );
+    await waitFor(() => {
+      expect(result.current.gate.status).toBe('error');
+    });
+
+    // A második lekérés addig „lóg”, amíg a teszt el nem engedi (mint egy lassú hálózat)
+    let finishLoading: (profile: Profile) => void = () => {};
+    services.profiles.getProfile.mockImplementationOnce(
+      () => new Promise((resolve) => (finishLoading = resolve)),
+    );
+    const gate = result.current.gate;
+    if (gate.status !== 'error') {
+      throw new Error('error állapotot vártunk');
+    }
+    // Elindítjuk az újrapróbálást, de nem várjuk meg (a lekérés most „lóg”)
+    let retrying: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      retrying = gate.retry();
+    });
+
+    // Amíg a lekérés fut, végig a hibaképernyő látszik
+    await waitFor(() => {
+      expect(result.current.profile.isFetching).toBe(true);
+    });
+    expect(result.current.gate.status).toBe('error');
+
+    await act(async () => {
+      finishLoading(makeProfile());
+      await retrying;
+    });
+    await waitFor(() => {
+      expect(result.current.gate.status).toBe('ready');
     });
   });
 

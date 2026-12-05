@@ -8,6 +8,22 @@
 | **Becsült idő**       | 7–9 óra (két részletben is jó)  |
 | **Nehézség**          | ⭐⭐⭐⭐☆                       |
 
+> 📌 **Javítás (2026. december 5.).** Az első változatban egy elakadó hálózati kérés (amikor a szerver nem válaszol, csak hallgat) percekig a splash-en tarthatta az appot, és újrapróbáláskor egy pillanatra az onboarding villanhatott fel. A leírás már a javított kódot tartalmazza (3., 6. és 8. lépés). **Ha a 8. lépésig már eljutottál**, cseréld le ezt a hat fájlt az [5. fejezet](#5-fájlok-részletezése) szerint:
+>
+> - `src/infrastructure/supabase/fetchWithTimeout.ts` (új) és `fetchWithTimeout.test.ts` (új)
+> - `src/infrastructure/supabase/client.ts`
+> - `src/features/profile/application/profileQueries.ts`
+> - `src/features/onboarding/application/useAppGate.ts` és `useAppGate.test.tsx`
+>
+> Utána `npm test` (elvárt: **`Test Suites: 30 passed`**, **`Tests: 181 passed`**), majd:
+>
+> ```powershell
+> git add src docs
+> git commit -m "fix: time out stalled requests and keep the error screen while retrying"
+> ```
+>
+> és folytasd a 9. lépés f) pontjával.
+
 ---
 
 ## 1. Cél és miért
@@ -21,9 +37,9 @@ A feladat végére:
 - ✅ ha a felajánlott álnév már foglalt, az app **magától ad egy újat**;
 - ✅ a kezdőképernyő **a nevén köszönti** a felhasználót, és az app újraindítás után is **bejelentkezve marad**;
 - ✅ a Beállításokban megjelenik a **Profil** csoport, ahol a név **bármikor megváltoztatható**;
-- ✅ ha nincs internet (vagy nem fut a helyi Supabase), **hibaképernyő** jön újrapróbálással, és a meglévő fiók **soha nem vész el**;
+- ✅ ha nincs internet (vagy nem fut a helyi Supabase), legfeljebb kb. 10 másodperc múlva **hibaképernyő** jön újrapróbálással, és a meglévő fiók **soha nem vész el**;
 - ✅ a szerveradatokat a **TanStack Query** kezeli (az első valódi lekérdezés: a saját profil), a szolgáltatásokat pedig egy **ServiceProvider** köti össze. Így minden képernyő **valódi szerver nélkül is tesztelhető**;
-- ✅ **71 új automatikus teszt** (összesen 177).
+- ✅ **75 új automatikus teszt** (összesen 181).
 
 **Miért most?** A 6. feladat elkészítette az adatbázist és a jogosultságokat. Most kapcsoljuk össze az appal: ettől kezdve minden funkció (hostlista, chat, csoportok) egy bejelentkezett felhasználó nevében dolgozik. Az itt lerakott minta (interfész → Supabase megvalósítás → hook → képernyő, és mellette az „ál” változat a tesztekhez) minden későbbi feature-ben ugyanígy ismétlődik.
 
@@ -137,7 +153,7 @@ Az anonim belépéshez nem kell semmi, ezért egy rosszindulatú program percenk
 
 **Döntés: A.** A CAPTCHA a 29. feladatba (biztonság, moderáció) került, az elhagyott, név nélküli fiókok automatikus törlése a 24. feladatba (ott jön az időzített takarítás). Ha valamelyik már most kellene, szólj.
 
-### Hét tudnivaló, ami nem magától értetődő
+### Nyolc tudnivaló, ami nem magától értetődő
 
 1. **Offline a Supabase „nincs munkamenet”-et mond, pedig van.** Ha a belépőjegy lejárt (az utolsó használat óta több mint egy óra telt el), és nincs internet, a `getSession()` `null`-t ad, de a munkamenetet megtartja a telefonon. Ha erre új fiókot nyitnánk, a régi (és vele minden beszélgetés) elveszne. Ezért van egy negyedik állapot: **`unreachable`** (nem elérhető), és ilyenkor hibaképernyő jön, nem onboarding.
 2. **Offline a Supabase kb. 25 másodpercig próbálkozik.** Ennyi ideig látszana a splash. Ezért legfeljebb **5 másodpercet** várunk, utána jön a hibaképernyő. A Supabase közben a háttérben tovább próbálkozik, és amint visszajön a kapcsolat, az app **magától továbblép**.
@@ -146,6 +162,7 @@ Az anonim belépéshez nem kell semmi, ezért egy rosszindulatú program percenk
 5. **A `db reset` után a telefonon „árva” munkamenet marad.** A szerver már nem ismeri a fiókot. A kapuőr ezt felismeri (a profil nem létezik), kijelentkezik, és az onboarding jön. Fejlesztés közben ez gyakran előfordul, és így rendben van.
 6. **Az adatbázis ma még elfogad cirill betűt is.** A „Аura” (cirill „А”-val) ránézésre „Aura”. Az app ezért csak latin betűs nevet enged; az adatbázis a 16. feladatban szigorodik, mielőtt az anonim felhasználók egymás nevét is látnák.
 7. **A `Stack.Protected` csak a felületet rendezi.** Aki módosított appal próbálkozik, az adatbázisnál akad el (RLS, 6. feladat). A navigáció védelme kényelmi funkció, nem biztonsági.
+8. **Egy kérés percekig is „lóghat”.** A React Native `fetch`-ének nincs időkorlátja. Ha a szerver nem válaszol, hanem csak hallgat, a telefon percekig vár. Ez fejlesztés közben könnyen előfordul: ha a géped Wi-Fi-je „nyilvános” hálózat, és leállítod a helyi Supabase-t, a Windows tűzfal szó nélkül eldobja a telefon kéréseit. Ezért minden Supabase-kérés legfeljebb **10 másodpercig** várhat (`fetchWithTimeout.ts`), utána hálózati hibának számít, és jön a hibaképernyő.
 
 ---
 
@@ -208,6 +225,9 @@ git commit -m "chore: stop tracking supabase studio snippets"
    - `src/core/query/QueryProvider.tsx`
    - `src/infrastructure/supabase/errors.ts`
    - `src/infrastructure/supabase/errors.test.ts`
+   - `src/infrastructure/supabase/fetchWithTimeout.ts`
+   - `src/infrastructure/supabase/fetchWithTimeout.test.ts`
+   - `src/infrastructure/supabase/client.ts` (módosítás: időkorlát minden kérésre)
 
 3. Futtasd a teszteket:
 
@@ -215,16 +235,16 @@ git commit -m "chore: stop tracking supabase studio snippets"
    npm test
    ```
 
-   Elvárt: **`Test Suites: 21 passed`**, **`Tests: 115 passed`**.
+   Elvárt: **`Test Suites: 22 passed`**, **`Tests: 118 passed`**.
 
 ```powershell
 git add package.json package-lock.json src/core
 git commit -m "chore: add tanstack query and dependency injection"
 git add src/infrastructure
-git commit -m "feat: translate supabase errors to app errors"
+git commit -m "feat: translate supabase errors and time out stalled requests"
 ```
 
-> **Mi történt?** A `ServiceProvider` lesz az a „konnektor”, amin keresztül a hookok a szolgáltatásokat kapják. Most még üres: a következő lépésekben a feature-ök maguk veszik fel bele a sajátjukat. A `QueryProvider` a TanStack Queryt kapcsolja be. Az `errors.ts` pedig a Supabase sokféle hibáját az app egyetlen hibatípusára (`AppError`) fordítja, így a felületnek csak néhány esetet kell ismernie: nincs internet, túl sok próbálkozás, egyéb.
+> **Mi történt?** A `ServiceProvider` lesz az a „konnektor”, amin keresztül a hookok a szolgáltatásokat kapják. Most még üres: a következő lépésekben a feature-ök maguk veszik fel bele a sajátjukat. A `QueryProvider` a TanStack Queryt kapcsolja be. Az `errors.ts` pedig a Supabase sokféle hibáját az app egyetlen hibatípusára (`AppError`) fordítja, így a felületnek csak néhány esetet kell ismernie: nincs internet, túl sok próbálkozás, egyéb. A `fetchWithTimeout.ts` gondoskodik róla, hogy egy nem válaszoló szerver se tartsa percekig várakozásban az appot.
 
 ### 4. lépés – A név szabályai és a véletlen álnév
 
@@ -239,7 +259,7 @@ Hozd létre a `src/features/profile/domain/` mappában:
 npm test
 ```
 
-Elvárt: **`Test Suites: 23 passed`**, **`Tests: 143 passed`**.
+Elvárt: **`Test Suites: 24 passed`**, **`Tests: 146 passed`**.
 
 Az `alias.test.ts` egyik tesztje **mind a 2700 álnevet** (3 nyelv × 900 párosítás), számmal és szám nélkül is, átengedi a név szabályain. Így az onboarding soha nem ajánlhat fel olyan nevet, amit a szerver elutasítana.
 
@@ -262,7 +282,7 @@ Hozd létre, illetve cseréld le:
 npm test
 ```
 
-Elvárt: **`Test Suites: 25 passed`**, **`Tests: 152 passed`**. A régi tesztek (pl. a Beállítások) is zöldek maradnak: a `renderWithProviders` mostantól az új providereket is beköti, egy üres „ál” szerverrel.
+Elvárt: **`Test Suites: 26 passed`**, **`Tests: 155 passed`**. A régi tesztek (pl. a Beállítások) is zöldek maradnak: a `renderWithProviders` mostantól az új providereket is beköti, egy üres „ál” szerverrel.
 
 A `supabaseAuthService.test.ts` a feladat legfontosabb tesztje: azt ellenőrzi, hogy hálózati hibánál (és ha 5 másodperc alatt nincs válasz) az eredmény **`unreachable`**, és nem `signedOut`. Ezen múlik, hogy egy offline indítás ne nyisson új fiókot.
 
@@ -282,7 +302,7 @@ Hozd létre:
 npm test
 ```
 
-Elvárt: **`Test Suites: 26 passed`**, **`Tests: 159 passed`**.
+Elvárt: **`Test Suites: 27 passed`**, **`Tests: 162 passed`**.
 
 ```powershell
 git add src/features/profile
@@ -310,7 +330,7 @@ git commit -m "feat: load and update the profile"
    npm test
    ```
 
-   A `typecheck` hiba nélkül fut le. Teszt: **`Test Suites: 27 passed`**, **`Tests: 163 passed`**.
+   A `typecheck` hiba nélkül fut le. Teszt: **`Test Suites: 28 passed`**, **`Tests: 166 passed`**.
 
 ```powershell
 git add src
@@ -337,7 +357,7 @@ npm run typecheck
 npm test
 ```
 
-Elvárt: **`Test Suites: 29 passed`**, **`Tests: 177 passed`**.
+Elvárt: **`Test Suites: 30 passed`**, **`Tests: 181 passed`**.
 
 ```powershell
 git add src
@@ -386,7 +406,7 @@ Az appban próbáld a nevedet `teszt róka`-ra változtatni (kisbetűvel). Hiba�
 npm run supabase:stop
 ```
 
-Pár másodperc múlva a **„Nincs kapcsolat”** képernyő jön, és **nem** az onboarding: a fiókod megmaradt. Indítsd el újra a Supabase-t (`npm run supabase:start`), és nyomd meg az **Újrapróbálás**-t: a kezdőképernyő jön. (Ha elsőre nem sikerül, várj egy percet, és nyomd meg újra; lásd a [3. tudnivalót](#hét-tudnivaló-ami-nem-magától-értetődő).)
+Legfeljebb kb. 10 másodperc múlva a **„Nincs kapcsolat”** képernyő jön, és **nem** az onboarding: a fiókod megmaradt. (Addig a splash látszik. Ha a gép tűzfala visszautasítja a kérést, gyorsabb; ha csak eldobja, az időkorlát dönt, lásd a [8. tudnivalót](#nyolc-tudnivaló-ami-nem-magától-értetődő).) Indítsd el újra a Supabase-t (`npm run supabase:start`), és nyomd meg az **Újrapróbálás**-t: a kezdőképernyő jön. Az újrapróbálás alatt végig ez a képernyő látszik (a gombon pörög a jelző). (Ha elsőre nem sikerül, várj egy percet, és nyomd meg újra; lásd a [3. tudnivalót](#nyolc-tudnivaló-ami-nem-magától-értetődő).)
 
 > Ilyenkor a Metro terminálban és a telefonon sárga figyelmeztetések jelenhetnek meg (`AuthRetryableFetchError`): ezeket a Supabase kliens írja ki. Fejlesztés közben rendben van, éles appban nem látszanak.
 
@@ -418,7 +438,7 @@ git commit -m "docs: describe auth, profile and onboarding features"
 npm run validate
 ```
 
-Elvárt: típusellenőrzés, lint és formázás hiba nélkül, a végén **`Test Suites: 29 passed, 29 total`** és **`Tests: 177 passed, 177 total`**.
+Elvárt: típusellenőrzés, lint és formázás hiba nélkül, a végén **`Test Suites: 30 passed, 30 total`** és **`Tests: 181 passed, 181 total`**.
 
 ```powershell
 git push -u origin feature/auth-anonymous
@@ -475,7 +495,10 @@ src/
 │   │   ├── application/ (useAppGate + teszt, useCompleteOnboarding)
 │   │   └── ui/ (OnboardingScreen + teszt, StartupErrorScreen)
 │   └── settings/ui/SettingsScreen.tsx ← Profil csoport (módosult)
-├── infrastructure/supabase/errors.ts ← ÚJ: Supabase-hibák → AppError
+├── infrastructure/supabase/
+│   ├── client.ts                    ← időkorlát minden kérésre (módosult)
+│   ├── errors.ts                    ← ÚJ: Supabase-hibák → AppError
+│   └── fetchWithTimeout.ts          ← ÚJ: legfeljebb 10 mp várakozás
 └── test-utils/
     ├── fakeServices.ts              ← ÚJ: „ál” szerver a tesztekhez
     └── renderWithProviders.tsx      ← (módosult)
@@ -849,6 +872,165 @@ describe('fromAuthError', () => {
 });
 ```
 
+### `src/infrastructure/supabase/fetchWithTimeout.ts`
+
+Egy „csomagolás” a `fetch` köré: ha `timeoutMs` alatt nem jön válasz, megszakítja a kérést (`AbortController`, mint az 5. feladat `healthCheck.ts`-ében). A megszakított kérést a Supabase ugyanúgy jelzi, mint bármelyik hálózati hibát (0-s állapotkód, illetve `AuthRetryableFetchError`), így a hibakezelésen nem kell változtatni. A [8. tudnivaló](#nyolc-tudnivaló-ami-nem-magától-értetődő) írja le, miért kell.
+
+```ts
+/**
+ * Egy `fetch`, ami legfeljebb `timeoutMs` ezredmásodpercig vár a szerver válaszára,
+ * utána megszakítja a kérést (ilyenkor hibát dob, mint bármelyik hálózati hibánál).
+ *
+ * Miért kell? A React Native `fetch`-ének nincs időkorlátja. Ha a szerver nem válaszol
+ * (pl. a Windows tűzfal eldobja a kérést, vagy egy nyilvános Wi-Fi bejelentkezésre vár),
+ * egy kérés percekig is lóghat. A Supabase ilyenkor 0-s állapotkódot (hálózati hiba) ad,
+ * amit az app már kezel.
+ *
+ * ⚠️ Az időzítő a válasz fejlécéig számol. Nagy fájlok feltöltésénél (13. feladat) ez kevés
+ * lehet: azokat majd külön, hosszabb időkorláttal küldjük.
+ *
+ * @param baseFetch Alapból a rendszer `fetch`-e; a teszt egy „ál” változatot ad át.
+ */
+export function createFetchWithTimeout(
+  timeoutMs: number,
+  baseFetch: typeof fetch = fetch,
+): typeof fetch {
+  return async (input, init) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    // Ha a hívó maga is megszakítaná a kérést (pl. a Supabase), azt is továbbadjuk
+    const callerSignal = init?.signal;
+    const abortFromCaller = () => controller.abort();
+    if (callerSignal?.aborted) {
+      controller.abort();
+    }
+    callerSignal?.addEventListener('abort', abortFromCaller);
+
+    try {
+      return await baseFetch(input, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+      callerSignal?.removeEventListener('abort', abortFromCaller);
+    }
+  };
+}
+```
+
+### `src/infrastructure/supabase/fetchWithTimeout.test.ts`
+
+```ts
+import { createFetchWithTimeout } from './fetchWithTimeout';
+
+/** Egy „ál” fetch, ami addig vár, amíg meg nem szakítják (mint egy nem válaszoló szerver). */
+function hangingFetch() {
+  return jest.fn(
+    (_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+      }),
+  );
+}
+
+describe('createFetchWithTimeout', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('időben érkező válasznál a választ adja vissza', async () => {
+    const response = new Response('ok');
+    const fetchWithTimeout = createFetchWithTimeout(
+      10_000,
+      jest.fn(async () => response),
+    );
+
+    await expect(fetchWithTimeout('http://example.test')).resolves.toBe(response);
+  });
+
+  it('ha a szerver nem válaszol, az időkorlát után megszakítja a kérést', async () => {
+    const fetchWithTimeout = createFetchWithTimeout(10_000, hangingFetch());
+
+    const result = fetchWithTimeout('http://example.test');
+    const assertion = expect(result).rejects.toThrow('Aborted');
+    await jest.advanceTimersByTimeAsync(10_000);
+
+    await assertion;
+  });
+
+  it('a hívó saját megszakítását is továbbadja', async () => {
+    const fetchWithTimeout = createFetchWithTimeout(10_000, hangingFetch());
+    const caller = new AbortController();
+
+    const result = fetchWithTimeout('http://example.test', { signal: caller.signal });
+    caller.abort();
+
+    await expect(result).rejects.toThrow('Aborted');
+  });
+});
+```
+
+### `src/infrastructure/supabase/client.ts`
+
+Egyetlen új rész: a `global.fetch`. A Supabase kliens minden kérése (táblák, RPC, bejelentkezés) ezen megy át, így elég egy helyen beállítani az időkorlátot.
+
+```ts
+import { createClient } from '@supabase/supabase-js';
+import { AppState } from 'react-native';
+
+import { secureSessionStorage } from '@/infrastructure/storage/secureSessionStorage';
+
+import { supabaseConfig } from './config';
+import type { Database } from './database.types';
+import { createFetchWithTimeout } from './fetchWithTimeout';
+
+/**
+ * Legfeljebb ennyit (ms) várunk egy kérés válaszára. Utána hálózati hibának számít,
+ * és az app hibaüzenetet mutat, ahelyett hogy percekig várna.
+ */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/**
+ * Az app egyetlen Supabase kliense.
+ *
+ * A `<Database>` a generált adatbázis-típusokat kapcsolja be: így a TypeScript ismeri a
+ * táblákat és oszlopokat (`npm run db:types` frissíti őket).
+ *
+ * ⚠️ Képernyők és komponensek NE importálják közvetlenül – csak a feature-ök data rétege.
+ */
+export const supabase = createClient<Database>(supabaseConfig.url, supabaseConfig.publishableKey, {
+  global: {
+    // Minden kérés (adat, RPC, bejelentkezés) időkorláttal megy (lásd fetchWithTimeout.ts)
+    fetch: createFetchWithTimeout(REQUEST_TIMEOUT_MS),
+  },
+  auth: {
+    // A munkamenet titkosítva kerül a telefonra (lásd secureSessionStorage.ts)
+    storage: secureSessionStorage,
+    // A lejáró belépőjegyet (access token) magától megújítja
+    autoRefreshToken: true,
+    // Az app újraindítása után is bejelentkezve marad
+    persistSession: true,
+    // Mobilon nincs böngészősáv, amiből a munkamenetet ki kellene olvasni
+    detectSessionInUrl: false,
+  },
+});
+
+/**
+ * A belépőjegy automatikus megújítása csak akkor fut, amikor az app előtérben van.
+ * Háttérben fölösleges, és a telefon úgyis felfüggeszti az időzítőket.
+ */
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') {
+    supabase.auth.startAutoRefresh();
+  } else {
+    supabase.auth.stopAutoRefresh();
+  }
+});
+```
+
 ### `src/features/profile/domain/Profile.ts`
 
 A profil az app nyelvén (`displayName`, nem `display_name`), és a `ProfileRepository` interfész. A fájl végén a feature felveszi a `ProfileRepository`-t a szolgáltatások közé.
@@ -1198,7 +1380,7 @@ describe('generateAlias', () => {
 
 ### `src/features/auth/domain/AuthService.ts`
 
-A bejelentkezés szerződése és a **négy állapot**. A `loading` csak induláskor van, az `unreachable` a [tudnivalók](#hét-tudnivaló-ami-nem-magától-értetődő) 1. pontjában leírt esetre.
+A bejelentkezés szerződése és a **négy állapot**. A `loading` csak induláskor van, az `unreachable` a [tudnivalók](#nyolc-tudnivaló-ami-nem-magától-értetődő) 1. pontjában leírt esetre.
 
 ```ts
 /**
@@ -1251,7 +1433,7 @@ declare module '@/core/di/ServiceProvider' {
 A munkamenet kezelése Supabase-zel. A legkényesebb rész a `loadSession()`:
 
 - **`isAuthRetryableFetchError`**: a Supabase így jelzi, hogy a kérés nem jutott el a szerverig. Ilyenkor `unreachable`, és **nem** `signedOut`.
-- **`withTimeout`**: legfeljebb 5 másodperc. A `finally`-ben leállítjuk az időzítőt, hogy ne fusson fölöslegesen.
+- **`withTimeout`**: legfeljebb 5 másodperc. A `finally`-ben leállítjuk az időzítőt, hogy ne fusson fölöslegesen. (Ez a `fetchWithTimeout` 10 másodperce mellett is kell: offline a Supabase több kérést is próbál egymás után, és ezek együtt sokkal tovább tartanának.)
 - **Az `INITIAL_SESSION` eseményt kihagyjuk**: ez offline `null`-t ad (mintha nem lenne munkamenet), ezért a kezdő állapotot a `restoreSession()` adja.
 - **`signOut({ scope: 'local' })`**: csak ezen a telefonon lép ki. Az alapértelmezés (`global`) minden eszközén kiléptetné, és internet nélkül hibát adna.
 
@@ -1911,6 +2093,7 @@ describe('supabaseProfileRepository', () => {
 
 - **`skipToken`**: amíg nincs bejelentkezett felhasználó, a lekérdezés „szünetel” (nem fut le).
 - **A `data` három értéke:** `undefined` (még nem tudjuk), `null` (nincs ilyen profil), vagy a profil. A kapuőr mindhármat másképp kezeli.
+- **`retry: false`**: a profilt hiba után nem próbálja újra magától. Induláskor ettől függ, mit mutat az app; így a hibaképernyő egy sikertelen próbálkozás után megjelenik (és nem három után), az újrapróbálást pedig a felhasználó indítja.
 - **`invalidateQueries`** névváltoztatás után: a profil újra lekérődik, és mindenhol az új név látszik. Mivel az `onSuccess` visszaadja a Promise-t, a `mutateAsync` csak akkor tér vissza, amikor az új profil is megjött.
 
 ```ts
@@ -1932,6 +2115,9 @@ export const profileKeys = {
  * A bejelentkezett felhasználó profilja. Amíg nincs bejelentkezve, nem kérdez le semmit.
  *
  * A `data` értéke: `undefined` = még nem tudjuk, `null` = nincs ilyen profil, egyébként a profil.
+ *
+ * Hiba esetén NEM próbálja újra magától: induláskor ettől függ, mit mutat az app, és a
+ * hibaképernyőnek gyorsan meg kell jelennie (az újrapróbálást a felhasználó indítja).
  */
 export function useMyProfile() {
   const { profiles } = useServices();
@@ -1942,6 +2128,7 @@ export function useMyProfile() {
     queryKey: profileKeys.detail(userId),
     // skipToken: amíg nincs felhasználó, a lekérdezés „szünetel”
     queryFn: userId ? () => profiles.getProfile(userId) : skipToken,
+    retry: false,
   });
 }
 
@@ -2943,7 +3130,10 @@ export function useCompleteOnboarding() {
 
 ### `src/features/onboarding/application/useAppGate.ts`
 
-A kapuőr: a [döntési fa](#hogyan-áll-össze) kódban. Egy apróság: a `useEffect` a „fiók már nem létezik” esetben kijelentkezik. Ez mellékhatás (a szerverhez fordul), ezért nem a renderelés közben, hanem effektben fut.
+A kapuőr: a [döntési fa](#hogyan-áll-össze) kódban. Két apróság:
+
+- A `useEffect` a „fiók már nem létezik” esetben kijelentkezik. Ez mellékhatás (a szerverhez fordul), ezért nem a renderelés közben, hanem effektben fut.
+- **A hibát az `errorUpdatedAt` jelzi, nem az `isError`.** Újrapróbáláskor a TanStack Query (amíg még nincs adat) „töltődő” állapotba lép, és az `isError` hamis lesz. Ha erre néznénk, a kapuőr egy pillanatra `loading`-ot mondana, és a navigáció az onboardingot mutatná egy már bejelentkezett felhasználónak. Az `errorUpdatedAt` (az utolsó hiba ideje) viszont megmarad, így újrapróbálás közben végig a hibaképernyő látszik.
 
 ```ts
 import { useEffect } from 'react';
@@ -2995,8 +3185,10 @@ export function useAppGate(): AppGate {
       if (profile.data) {
         return profile.data.displayName ? { status: 'ready' } : { status: 'onboarding' };
       }
-      // Még nincs adat, de a lekérdezés hibára futott (pl. nincs internet)
-      if (profile.isError) {
+      // Még nincs adat, és a lekérdezés már legalább egyszer hibára futott (pl. nincs internet).
+      // Az `errorUpdatedAt` újrapróbálás közben is megmarad (az `isError` nem), így addig is a
+      // hibaképernyő látszik, és nem villan fel az onboarding egy bejelentkezett felhasználónak.
+      if (profile.errorUpdatedAt > 0) {
         return { status: 'error', retry: profile.refetch };
       }
       // Még töltődik, vagy épp kijelentkezünk (accountMissing)
@@ -3007,12 +3199,16 @@ export function useAppGate(): AppGate {
 
 ### `src/features/onboarding/application/useAppGate.test.tsx`
 
-Mind a hat ág, a fenti döntési fa szerint. A `retry` segédfüggvény azért kell, mert a `retry` csak `error` állapotban létezik: a TypeScript így tudja, hogy meghívható.
+Mind a hat ág a fenti döntési fa szerint, és egy hetedik teszt az újrapróbálás közbeni állapotra. A `retry` segédfüggvény azért kell, mert a `retry` csak `error` állapotban létezik: a TypeScript így tudja, hogy meghívható.
+
+Az újrapróbálásos teszt a lekérést szándékosan „lógva” hagyja (`finishLoading`), és megvárja, hogy a hook tényleg lássa a töltést (`isFetching`). Erre azért van szükség, mert a TanStack Query egy hajszálnyi késéssel (`setTimeout(0)`) szól a Reactnak: ha a teszt azonnal ellenőrizne, még a régi állapotot látná, és a hibát sem venné észre. Ez a teszt a javítás előtti kóddal elbukik (`loading`-ot kap `error` helyett).
 
 ```tsx
 import { act, waitFor } from '@testing-library/react-native';
 
 import { AppError } from '@/core/errors/AppError';
+import { useMyProfile } from '@/features/profile/application/profileQueries';
+import type { Profile } from '@/features/profile/domain/Profile';
 import { createFakeServices, makeProfile } from '@/test-utils/fakeServices';
 import { renderHookWithProviders } from '@/test-utils/renderWithProviders';
 
@@ -3085,6 +3281,48 @@ describe('useAppGate', () => {
 
     await waitFor(() => {
       expect(result.current.status).toBe('ready');
+    });
+  });
+
+  it('újrapróbálás közben is a hibaképernyő marad (nem villan fel az onboarding)', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile() });
+    services.profiles.getProfile.mockRejectedValueOnce(new AppError('NETWORK', 'Nincs internet'));
+    // A kapuőr mellett a profil lekérésének állapotát is figyeljük (ugyanazt a lekérdezést látják)
+    const { result } = await renderHookWithProviders(
+      () => ({ gate: useAppGate(), profile: useMyProfile() }),
+      { services },
+    );
+    await waitFor(() => {
+      expect(result.current.gate.status).toBe('error');
+    });
+
+    // A második lekérés addig „lóg”, amíg a teszt el nem engedi (mint egy lassú hálózat)
+    let finishLoading: (profile: Profile) => void = () => {};
+    services.profiles.getProfile.mockImplementationOnce(
+      () => new Promise((resolve) => (finishLoading = resolve)),
+    );
+    const gate = result.current.gate;
+    if (gate.status !== 'error') {
+      throw new Error('error állapotot vártunk');
+    }
+    // Elindítjuk az újrapróbálást, de nem várjuk meg (a lekérés most „lóg”)
+    let retrying: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      retrying = gate.retry();
+    });
+
+    // Amíg a lekérés fut, végig a hibaképernyő látszik
+    await waitFor(() => {
+      expect(result.current.profile.isFetching).toBe(true);
+    });
+    expect(result.current.gate.status).toBe('error');
+
+    await act(async () => {
+      finishLoading(makeProfile());
+      await retrying;
+    });
+    await waitFor(() => {
+      expect(result.current.gate.status).toBe('ready');
     });
   });
 
@@ -3738,12 +3976,12 @@ Ha javítani kell, írj egy új migrációt.
 
 Akkor vagy kész, ha **minden** pont teljesül:
 
-- [ ] `npm run validate`: végig zöld, **`Test Suites: 29 passed`**, **`Tests: 177 passed`**.
+- [ ] `npm run validate`: végig zöld, **`Test Suites: 30 passed`**, **`Tests: 181 passed`**.
 - [ ] A telefonon az első indításkor az onboarding jön, véletlen álnévvel; a 🎲 új nevet ad; a Beállítások fiók nélkül is megnyílik.
 - [ ] A „Kezdjük” után a kezdőképernyő a nevén köszönt, és a Studióban ott a felhasználó: `is_anonymous = true`, `role = anonymous`, a választott névvel.
 - [ ] Újratöltés (`r`) után egyből a kezdőképernyő jön, onboarding nélkül.
 - [ ] A Beállítások → Profil → Felhasználónév alatt a név megváltoztatható, és a foglalt névre („teszt róka”) hibaüzenet jön.
-- [ ] Leállított Supabase-nél a „Nincs kapcsolat” képernyő jön (nem az onboarding), és újraindítás után az „Újrapróbálás” visszavisz.
+- [ ] Leállított Supabase-nél legfeljebb kb. 10 másodperc múlva a „Nincs kapcsolat” képernyő jön (nem az onboarding), és újraindítás után az „Újrapróbálás” visszavisz.
 - [ ] `npx supabase db reset` után az app az onboardinggal indul.
 - [ ] A Pull Requesten **mindkét** CI-ellenőrzés zöld: `validate` és `database`.
 - [ ] Az ág be van olvasztva a `main`-be, és helyben törölve van.
@@ -3758,7 +3996,7 @@ docs: add task 07 anonymous auth and record auth decisions
 chore: enable anonymous sign-ins in local supabase
 chore: stop tracking supabase studio snippets
 chore: add tanstack query and dependency injection
-feat: translate supabase errors to app errors
+feat: translate supabase errors and time out stalled requests
 feat: add display name rules and random aliases
 feat: restore and track the auth session
 feat: load and update the profile
@@ -3772,21 +4010,23 @@ Merge pull request #7 from .../feature/auth-anonymous     ← a GitHub készíti
 
 ## 8. Gyakori hibák és megoldásuk
 
-| Tünet                                                                                                  | Ok                                                                               | Megoldás                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| „Kezdjük” után: _„Valami hiba történt”_, a terminálban _„Az anonim belépés ki van kapcsolva …”_        | A `config.jsonc` módosítása után nem indult újra a Supabase                      | `npm run supabase:stop`, majd `npm run supabase:start`. Ellenőrizd, hogy a `config.jsonc`-ban `"enable_anonymous_sign_ins": true` áll             |
-| `typecheck` (vagy `git push`): _„Argument of type '"/settings/display-name"' is not assignable …”_     | A `.expo/types/router.d.ts` még nem ismeri az új útvonalat                       | Indítsd el egyszer az `npx expo start`-ot, várd meg a QR-kódot, állítsd le (Ctrl+C), és futtasd újra a `typecheck`-et                             |
-| Teszt: _„useServices(): hiányzik a ServiceProvider”_ vagy _„useSession(): hiányzik a SessionProvider”_ | A komponenst a sima `render`-rel rajzoltad ki                                    | Komponensnél `renderWithProviders`, hooknál `renderHookWithProviders` kell                                                                        |
-| Teszt után: _„A worker process has failed to exit gracefully …”_                                       | A TanStack Query takarító időzítője a teszt után is fut                          | Nézd meg, hogy a `renderWithProviders`-ben a `queries` **és** a `mutations` alatt is ott a `gcTime: Infinity`                                     |
-| A Metróban: _„Unable to resolve module @tanstack/react-query”_                                         | A Metro a csomag telepítése előtt indult                                         | Állítsd le (Ctrl+C), és indítsd újra: `npx expo start --clear`                                                                                    |
-| Az `npm install` / `npx expo install` kiírja: _„npm warn install-scripts … @parcel/watcher …”_         | Az npm 12 alapból nem futtatja a csomagok telepítő szkriptjeit                   | Nem kell vele foglalkozni: a csomagnak van előre lefordított változata, az app és a tesztek így is működnek                                       |
-| Az app indítás után azonnal a „Nincs kapcsolat” képernyőt mutatja                                      | Nem fut a helyi Supabase, vagy a telefon nem éri el a gépet                      | `npm run supabase:status`. A Metro terminálban a _[Supabase]_ sor megmondja, mi a baj (5. feladat). A telefon és a gép ugyanazon a Wi-Fi-n legyen |
-| Az „Újrapróbálás” nem csinál semmit, pedig a Supabase már fut                                          | Lejárt belépőjegynél a Supabase kliens egy percig nem próbálja újra a megújítást | Várj egy percet: az app magától továbblép, vagy nyomd meg újra az Újrapróbálást                                                                   |
-| Sárga figyelmeztetés a telefonon / a terminálban: _„AuthRetryableFetchError …”_                        | A Supabase kliens kiírja, hogy nem érte el a szervert                            | Offline próbánál rendben van. Ha a szerver fut, nézd meg a fenti sort („Nincs kapcsolat”)                                                         |
-| `db reset` után az app az onboardinggal indul                                                          | A `db reset` minden fiókot töröl                                                 | Ez így van rendjén: a kapuőr kijelentkezett. Csak válassz újra nevet                                                                              |
-| A helyi Supabase-en nem jön a „Túl sok próbálkozás” üzenet, hiába nyitsz sok fiókot                    | A helyi szerver nem érvényesíti az IP-korlátot                                   | Nem hiba. A felhőben működik, az app kezelését az `errors.test.ts` ellenőrzi                                                                      |
-| A billentyűzet eltakarja a „Kezdjük” gombot                                                            | Kis kijelző                                                                      | Görgess lejjebb, vagy nyomd meg a billentyűzet **Kész** gombját: az is beküldi a nevet                                                            |
-| ESLint: _„Calling setState synchronously within an effect …”_                                          | A `SessionProvider`-ben az effekt közvetlenül állít állapotot                    | Másold be újra a teljes fájlt: az állapot csak a `.then(...)` visszahívásban változhat                                                            |
+| Tünet                                                                                                  | Ok                                                                                                                                                                             | Megoldás                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| „Kezdjük” után: _„Valami hiba történt”_, a terminálban _„Az anonim belépés ki van kapcsolva …”_        | A `config.jsonc` módosítása után nem indult újra a Supabase                                                                                                                    | `npm run supabase:stop`, majd `npm run supabase:start`. Ellenőrizd, hogy a `config.jsonc`-ban `"enable_anonymous_sign_ins": true` áll                              |
+| `typecheck` (vagy `git push`): _„Argument of type '"/settings/display-name"' is not assignable …”_     | A `.expo/types/router.d.ts` még nem ismeri az új útvonalat                                                                                                                     | Indítsd el egyszer az `npx expo start`-ot, várd meg a QR-kódot, állítsd le (Ctrl+C), és futtasd újra a `typecheck`-et                                              |
+| Teszt: _„useServices(): hiányzik a ServiceProvider”_ vagy _„useSession(): hiányzik a SessionProvider”_ | A komponenst a sima `render`-rel rajzoltad ki                                                                                                                                  | Komponensnél `renderWithProviders`, hooknál `renderHookWithProviders` kell                                                                                         |
+| Teszt után: _„A worker process has failed to exit gracefully …”_                                       | A TanStack Query takarító időzítője a teszt után is fut                                                                                                                        | Nézd meg, hogy a `renderWithProviders`-ben a `queries` **és** a `mutations` alatt is ott a `gcTime: Infinity`                                                      |
+| A Metróban: _„Unable to resolve module @tanstack/react-query”_                                         | A Metro a csomag telepítése előtt indult                                                                                                                                       | Állítsd le (Ctrl+C), és indítsd újra: `npx expo start --clear`                                                                                                     |
+| Az `npm install` / `npx expo install` kiírja: _„npm warn install-scripts … @parcel/watcher …”_         | Az npm 12 alapból nem futtatja a csomagok telepítő szkriptjeit                                                                                                                 | Nem kell vele foglalkozni: a csomagnak van előre lefordított változata, az app és a tesztek így is működnek                                                        |
+| `npm run supabase:start`: _„ImagePrepullError … postgrest:v17.1 … not found”_                          | A `supabase link` vagy egy `--remote` parancs a felhős projekt verzióját a `supabase/.temp/rest-version` fájlba írta, és helyben is azt keresi, de ilyen nyilvános image nincs | Töröld a `supabase/.temp/rest-version` fájlt, és indítsd újra. A `.temp` mappa nincs a gitben, a CI-t nem érinti                                                   |
+| Leállított Supabase-nél sokáig csak a splash látszik, a „Nincs kapcsolat” nem jön                      | Hiányzik az időkorlát: a Windows tűzfal eldobja a kéréseket, és a telefon percekig vár                                                                                         | Nézd meg, hogy a `client.ts`-ben ott a `global: { fetch: createFetchWithTimeout(…) }`, és a `useAppGate.ts` az `errorUpdatedAt`-ot figyeli. A Metróban nyomj `r`-t |
+| Az app indítás után azonnal a „Nincs kapcsolat” képernyőt mutatja                                      | Nem fut a helyi Supabase, vagy a telefon nem éri el a gépet                                                                                                                    | `npm run supabase:status`. A Metro terminálban a _[Supabase]_ sor megmondja, mi a baj (5. feladat). A telefon és a gép ugyanazon a Wi-Fi-n legyen                  |
+| Az „Újrapróbálás” nem csinál semmit, pedig a Supabase már fut                                          | Lejárt belépőjegynél a Supabase kliens egy percig nem próbálja újra a megújítást                                                                                               | Várj egy percet: az app magától továbblép, vagy nyomd meg újra az Újrapróbálást                                                                                    |
+| Sárga figyelmeztetés a telefonon / a terminálban: _„AuthRetryableFetchError …”_                        | A Supabase kliens kiírja, hogy nem érte el a szervert                                                                                                                          | Offline próbánál rendben van. Ha a szerver fut, nézd meg a fenti sort („Nincs kapcsolat”)                                                                          |
+| `db reset` után az app az onboardinggal indul                                                          | A `db reset` minden fiókot töröl                                                                                                                                               | Ez így van rendjén: a kapuőr kijelentkezett. Csak válassz újra nevet                                                                                               |
+| A helyi Supabase-en nem jön a „Túl sok próbálkozás” üzenet, hiába nyitsz sok fiókot                    | A helyi szerver nem érvényesíti az IP-korlátot                                                                                                                                 | Nem hiba. A felhőben működik, az app kezelését az `errors.test.ts` ellenőrzi                                                                                       |
+| A billentyűzet eltakarja a „Kezdjük” gombot                                                            | Kis kijelző                                                                                                                                                                    | Görgess lejjebb, vagy nyomd meg a billentyűzet **Kész** gombját: az is beküldi a nevet                                                                             |
+| ESLint: _„Calling setState synchronously within an effect …”_                                          | A `SessionProvider`-ben az effekt közvetlenül állít állapotot                                                                                                                  | Másold be újra a teljes fájlt: az állapot csak a `.then(...)` visszahívásban változhat                                                                             |
 
 ---
 
@@ -3800,6 +4040,7 @@ Merge pull request #7 from .../feature/auth-anonymous     ← a GitHub készíti
 - Hogyan véd meg a képernyők között az Expo Router **`Stack.Protected`**, és miért csak kényelmi funkció.
 - Miért kell a nevet **egységesíteni** (szóközök, NFC), és miért veszélyesek a **hasonló kinézetű betűk**.
 - Hogyan tesztelünk időzítőt **hamis órával** (`jest.useFakeTimers`), és véletlent **rögzített** `Math.random`-mal.
+- Miért kell **időkorlát** a hálózati kérésekre, és miért kell egy hibát javító tesztet a **javítás előtti kóddal is** lefuttatni (el kell buknia).
 
 ---
 

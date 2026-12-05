@@ -16,6 +16,9 @@ export const profileKeys = {
  * A bejelentkezett felhasználó profilja. Amíg nincs bejelentkezve, nem kérdez le semmit.
  *
  * A `data` értéke: `undefined` = még nem tudjuk, `null` = nincs ilyen profil, egyébként a profil.
+ *
+ * Hiba esetén NEM próbálja újra magától: induláskor ettől függ, mit mutat az app, és a
+ * hibaképernyőnek gyorsan meg kell jelennie (az újrapróbálást a felhasználó indítja).
  */
 export function useMyProfile() {
   const { profiles } = useServices();
@@ -26,6 +29,7 @@ export function useMyProfile() {
     queryKey: profileKeys.detail(userId),
     // skipToken: amíg nincs felhasználó, a lekérdezés „szünetel”
     queryFn: userId ? () => profiles.getProfile(userId) : skipToken,
+    retry: false,
   });
 }
 
