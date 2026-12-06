@@ -70,6 +70,7 @@
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status",
     "db:types": "supabase gen types --lang=typescript --schema public > src/infrastructure/supabase/database.types.ts && prettier --write src/infrastructure/supabase/database.types.ts",
+    "functions:check": "cd supabase/functions/admin-create-host && deno lint && deno check index.ts && deno test",
     "prepare": "husky"
   },
   "private": true,
@@ -81,7 +82,11 @@
     ],
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
-    }
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/supabase/functions/"
+    ]
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
