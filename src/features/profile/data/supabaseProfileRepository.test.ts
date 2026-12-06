@@ -36,7 +36,7 @@ function fakeSupabase(response: FakeResponse) {
 describe('supabaseProfileRepository', () => {
   it('getProfile: az adatbázis oszlopait az app fogalmaira fordítja', async () => {
     const { repository } = fakeSupabase({
-      data: { id: 'u1', role: 'anonymous', display_name: 'Csendes Bagoly' },
+      data: { id: 'u1', role: 'anonymous', display_name: 'Csendes Bagoly', is_active: true },
       error: null,
       status: 200,
     });
@@ -45,6 +45,7 @@ describe('supabaseProfileRepository', () => {
       id: 'u1',
       role: 'anonymous',
       displayName: 'Csendes Bagoly',
+      isActive: true,
     });
   });
 

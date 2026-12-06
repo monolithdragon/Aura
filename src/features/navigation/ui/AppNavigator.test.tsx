@@ -1,4 +1,4 @@
-import { act, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen, testRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
@@ -10,6 +10,7 @@ import {
   makeProfile,
   makeStaffAccount,
 } from '@/test-utils/fakeServices';
+import { StaffLoginScreen } from '@/features/staff/ui/StaffLoginScreen';
 import { createTestProviders } from '@/test-utils/renderWithProviders';
 
 import { AdminNavigator } from './AdminNavigator';
@@ -36,6 +37,8 @@ const routes = {
   'staff/admin/_layout': AdminNavigator,
   'staff/admin/index': page('admin dashboard'),
   'staff/admin/overview': page('áttekintés'),
+  'staff/admin/hosts/index': page('hostok'),
+  'staff/admin/hosts/new': page('új host'),
 };
 
 /** Elindítja az „appot” a megadott címmel és szolgáltatásokkal. */
@@ -104,6 +107,10 @@ describe('AppNavigator', () => {
 
     await act(() => router.push('/staff/admin/overview'));
     await expectScreen('/staff/admin/overview', 'áttekintés');
+
+    // A szekciók almappái (pl. a Hostok) is ugyanígy nyílnak
+    await act(() => router.push('/staff/admin/hosts/new'));
+    await expectScreen('/staff/admin/hosts/new', 'új host');
   });
 
   it('a host nem nyithatja meg az admin dashboardot, mélylinkkel sem', async () => {
@@ -113,6 +120,10 @@ describe('AppNavigator', () => {
     await expectScreen('/staff', 'munkatársi kezdőképernyő');
 
     await act(() => router.push('/staff/admin'));
+    await expectScreen('/staff', 'munkatársi kezdőképernyő');
+
+    // Az almappák is védettek: a host nem hozhat létre hostot
+    await act(() => router.push('/staff/admin/hosts/new'));
     await expectScreen('/staff', 'munkatársi kezdőképernyő');
   });
 
@@ -124,6 +135,41 @@ describe('AppNavigator', () => {
 
     await act(() => router.push('/settings'));
     await expectScreen('/settings', 'beállítások');
+  });
+
+  it('letiltott host: a belépés után sem jut tovább, és a belépésnél megtudja, miért', async () => {
+    const services = createFakeServices({
+      staff: [
+        makeStaffAccount({
+          twoFactor: true,
+          profile: makeProfile({
+            id: 'host-1',
+            role: 'host',
+            displayName: 'Napsugár',
+            isActive: false,
+          }),
+        }),
+      ],
+    });
+    // A valódi kijelentkezés nem azonnali (a telefon tárolójából töröl): itt is várjon egy kicsit
+    const signOut = services.auth.signOut.getMockImplementation();
+    services.auth.signOut.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await signOut?.();
+    });
+    // Itt a valódi belépési képernyő kell: azt nézzük, hogy a hibaüzenete megjelenik-e
+    await renderRouter(
+      { ...routes, 'staff/login': StaffLoginScreen },
+      { initialUrl: '/staff/login', wrapper: createTestProviders({ services }) },
+    );
+
+    await fireEvent.changeText(screen.getByLabelText('E-mail-cím'), 'host@aura.test');
+    await fireEvent.changeText(screen.getByLabelText('Jelszó'), 'jelszo-12345');
+    await fireEvent.press(screen.getByRole('button', { name: 'Belépés' }));
+
+    expect(await screen.findByText(/A fiókodat az admin letiltotta/)).toBeTruthy();
+    expect(screen).toHavePathname('/staff/login');
+    expect(services.auth.signOut).toHaveBeenCalled();
   });
 
   it('a teljes út: rejtett belépés → 2FA → munkatársi kezdőképernyő → kijelentkezés', async () => {

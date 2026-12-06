@@ -1,4 +1,9 @@
-import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import {
+  FunctionsFetchError,
+  FunctionsHttpError,
+  isAuthApiError,
+  isAuthRetryableFetchError,
+} from '@supabase/supabase-js';
 
 import { AppError } from '@/core/errors/AppError';
 
@@ -28,6 +33,50 @@ export function fromPostgrestError(error: PostgrestErrorLike, status: number): A
     default:
       return new AppError('UNKNOWN', error.message, error);
   }
+}
+
+/**
+ * Egy Edge Function hívásának (`supabase.functions.invoke`) hibáját AppError-rá alakítja.
+ *
+ * A mi függvényeink a hiba gépi kódját a válasz törzsében küldik: `{ "error": "email_taken" }`.
+ * Ez lesz az AppError `message`-e, így a data réteg pontosan tudja, mi történt. A kategória
+ * (`code`) az állapotkódból jön, mint a `fromPostgrestError`-nál.
+ */
+export async function fromFunctionsError(error: unknown): Promise<AppError> {
+  // A kérés el sem jutott a függvényig (nincs internet, vagy lejárt az időkorlát)
+  if (error instanceof FunctionsFetchError) {
+    return new AppError('NETWORK', error.message, error);
+  }
+  if (error instanceof FunctionsHttpError) {
+    const response = error.context as Response;
+    const message = (await readErrorCode(response)) ?? error.message;
+    switch (response.status) {
+      case 401:
+        return new AppError('UNAUTHORIZED', message, error);
+      case 403:
+        return new AppError('FORBIDDEN', message, error);
+      case 404:
+        return new AppError('NOT_FOUND', message, error);
+      case 429:
+        return new AppError('RATE_LIMITED', message, error);
+      default:
+        return new AppError('UNKNOWN', message, error);
+    }
+  }
+  return AppError.from(error);
+}
+
+/** A válasz törzséből a hiba gépi kódja (`{ "error": "…" }`), ha van. */
+async function readErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body === 'object' && body !== null && 'error' in body) {
+      return typeof body.error === 'string' ? body.error : null;
+    }
+  } catch {
+    // Nem JSON a válasz (pl. a Supabase saját hibaoldala): a kód ismeretlen
+  }
+  return null;
 }
 
 /** A Supabase Auth (bejelentkezés) hibáját AppError-rá alakítja. */

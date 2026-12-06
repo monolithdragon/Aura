@@ -22,8 +22,15 @@ module.exports = defineConfig([
   // Kikapcsolja a formázási szabályokat – azt a Prettier végzi
   prettierConfig,
   {
-    // A generált fájlokat nem ellenőrizzük: azokat nem mi írjuk (npm run db:types)
-    ignores: ['dist/*', '.expo/*', 'coverage/*', 'src/infrastructure/supabase/database.types.ts'],
+    // A generált fájlokat nem ellenőrizzük: azokat nem mi írjuk (npm run db:types).
+    // Az Edge Function-öket a Deno ellenőrzi (npm run functions:check), nem az ESLint.
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'coverage/*',
+      'src/infrastructure/supabase/database.types.ts',
+      'supabase/functions/**',
+    ],
   },
   {
     rules: {

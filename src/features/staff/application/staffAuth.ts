@@ -16,9 +16,10 @@ export type StaffCredentials = { email: string; password: string };
 /**
  * Munkatárs belépése e-mail-címmel és jelszóval.
  *
- * Belépés után ellenőrzi, hogy a fiók tényleg munkatársi-e (host vagy admin). Ha nem (pl. az
- * admin elfelejtette beállítani a szerepkört), kijelentkezik, és `AppError('FORBIDDEN')`-t dob:
- * egy ilyen fiók ne kerüljön az anonim felhasználók közé.
+ * Belépés után ellenőrzi, hogy a fiók tényleg munkatársi-e (host vagy admin), és nincs-e
+ * letiltva. Ha nem munkatársi (pl. az admin elfelejtette beállítani a szerepkört), vagy az admin
+ * letiltotta, kijelentkezik, és `AppError('FORBIDDEN')`-t dob (`not_staff` vagy
+ * `account_disabled`): egy ilyen fiók ne kerüljön az anonim felhasználók közé.
  *
  * Siker után nem kell navigálni: a kapuőr (useAppGate) a 2FA képernyőre visz.
  */
@@ -37,6 +38,10 @@ export function useStaffSignIn() {
       if (!profile || !isStaffRole(profile.role)) {
         await auth.signOut();
         throw new AppError('FORBIDDEN', 'not_staff');
+      }
+      if (!profile.isActive) {
+        await auth.signOut();
+        throw new AppError('FORBIDDEN', 'account_disabled');
       }
     },
   });

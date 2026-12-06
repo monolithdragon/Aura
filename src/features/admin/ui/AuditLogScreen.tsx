@@ -137,6 +137,8 @@ function tableLabel(t: TFunction, table: string): string {
       return t('admin.auditLog.tables.profiles');
     case 'app_settings':
       return t('admin.auditLog.tables.appSettings');
+    case 'mfa_factors':
+      return t('admin.auditLog.tables.twoFactor');
     default:
       return table;
   }
@@ -156,6 +158,8 @@ function fieldLabel(t: TFunction, field: string): string {
       return t('admin.auditLog.fields.displayName');
     case 'maintenance_mode':
       return t('admin.auditLog.fields.maintenanceMode');
+    case 'two_factor':
+      return t('admin.auditLog.fields.twoFactor');
     default:
       return field;
   }

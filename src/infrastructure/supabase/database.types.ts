@@ -119,6 +119,23 @@ export type Database = {
           table_name: string;
         }[];
       };
+      admin_check_new_host: {
+        Args: { new_display_name: string; new_email: string };
+        Returns: undefined;
+      };
+      admin_hosts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          display_name: string;
+          email: string;
+          id: string;
+          is_active: boolean;
+          last_sign_in_at: string;
+          two_factor_enabled: boolean;
+        }[];
+      };
+      admin_make_host: { Args: { host_id: string; new_display_name: string }; Returns: undefined };
       admin_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -129,6 +146,8 @@ export type Database = {
           new_anonymous_users_7d: number;
         }[];
       };
+      admin_reset_host_two_factor: { Args: { host_id: string }; Returns: undefined };
+      admin_set_host_active: { Args: { active: boolean; host_id: string }; Returns: undefined };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       update_display_name: { Args: { new_name: string }; Returns: string };
     };

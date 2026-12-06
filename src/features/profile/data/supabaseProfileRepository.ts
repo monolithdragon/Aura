@@ -24,14 +24,21 @@ export function createSupabaseProfileRepository(
     async getProfile(userId) {
       const { data, error, status } = await supabase
         .from('profiles')
-        .select('id, role, display_name')
+        .select('id, role, display_name, is_active')
         .eq('id', userId)
         // 0 sor esetén null-t ad (a `.single()` hibát dobna)
         .maybeSingle();
       if (error) {
         throw fromPostgrestError(error, status);
       }
-      return data ? { id: data.id, role: data.role, displayName: data.display_name } : null;
+      return data
+        ? {
+            id: data.id,
+            role: data.role,
+            displayName: data.display_name,
+            isActive: data.is_active,
+          }
+        : null;
     },
 
     async updateDisplayName(name) {
