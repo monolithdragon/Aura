@@ -8,7 +8,7 @@ import { isStaffRole, type StaffRole } from '@/features/profile/domain/Profile';
 
 /**
  * Mit mutasson az app?
- * - `loading`: még nem tudjuk (induláskor ilyenkor a splash látszik);
+ * - `loading`: még nem tudjuk (induláskor ilyenkor a splash látszik), vagy épp kijelentkezünk;
  * - `error`: nem érjük el a szervert; a `retry` újrapróbálja;
  * - `onboarding`: nincs fiók, vagy még nincs neve;
  * - `ready`: anonim felhasználó, névvel: jöhet maga az app;
@@ -38,12 +38,19 @@ export function useAppGate(): AppGate {
   // Be vagyunk jelentkezve, de a szerver szerint nincs ilyen profil: a fiókot törölték
   // (fejlesztés közben pl. egy `db reset` után). Kijelentkezünk, és jön az onboarding.
   const accountMissing = session.status === 'signedIn' && profile.data === null;
+  // Az admin letiltotta ezt a munkatársat (9b. feladat): őt is kijelentkeztetjük. Ha épp most
+  // lépett be, a belépési képernyő meg is írja, miért (useStaffSignIn).
+  const accountDisabled =
+    session.status === 'signedIn' &&
+    profile.data != null &&
+    isStaffRole(profile.data.role) &&
+    !profile.data.isActive;
 
   useEffect(() => {
-    if (accountMissing) {
+    if (accountMissing || accountDisabled) {
       void auth.signOut();
     }
-  }, [accountMissing, auth]);
+  }, [accountMissing, accountDisabled, auth]);
 
   switch (session.status) {
     case 'loading':
@@ -54,10 +61,14 @@ export function useAppGate(): AppGate {
       return { status: 'onboarding' };
     case 'signedIn':
       if (profile.data) {
-        const { role, displayName } = profile.data;
+        const { role, displayName, isActive } = profile.data;
         // Munkatárs: csak 2FA-val (aal2) léphet tovább. Nevet az admin ad neki, nem az onboarding.
         // A karbantartás rá nem vonatkozik: így az admin ki is tudja kapcsolni.
         if (isStaffRole(role)) {
+          // Letiltva: amíg a kijelentkezés tart, nem lép tovább (a belépési képernyő marad)
+          if (!isActive) {
+            return { status: 'loading' };
+          }
           return session.aal === 'aal2' ? { status: 'staff', role } : { status: 'twoFactor' };
         }
         if (settings.data?.maintenanceMode) {

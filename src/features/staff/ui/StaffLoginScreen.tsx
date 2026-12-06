@@ -18,6 +18,7 @@ type LoginProblem =
   | 'passwordRequired'
   | 'invalidCredentials'
   | 'notStaff'
+  | 'accountDisabled'
   | 'network'
   | 'rateLimited'
   | 'unknown';
@@ -29,7 +30,7 @@ function toLoginProblem(error: unknown): LoginProblem {
       case 'UNAUTHORIZED':
         return 'invalidCredentials';
       case 'FORBIDDEN':
-        return 'notStaff';
+        return error.message === 'account_disabled' ? 'accountDisabled' : 'notStaff';
       case 'NETWORK':
         return 'network';
       case 'RATE_LIMITED':

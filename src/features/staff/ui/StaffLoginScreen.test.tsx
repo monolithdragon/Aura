@@ -66,6 +66,25 @@ describe('StaffLoginScreen', () => {
     expect(services.auth.signOut).toHaveBeenCalledTimes(1);
   });
 
+  it('letiltott munkatársnál kijelentkezik, és szól', async () => {
+    // Az admin letiltotta a hostot (9b. feladat)
+    const account = makeStaffAccount({
+      profile: makeProfile({
+        id: 'host-1',
+        role: 'host',
+        displayName: 'Napsugár',
+        isActive: false,
+      }),
+    });
+    const services = createFakeServices({ staff: [account] });
+    await renderWithProviders(<StaffLoginScreen />, { services });
+
+    await signIn('host@aura.test', 'jelszo-12345');
+
+    expect(await screen.findByText(/A fiókodat az admin letiltotta/)).toBeTruthy();
+    expect(services.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
   it('hálózati hibánál a közös üzenet jön', async () => {
     const services = createFakeServices({ staff: [makeStaffAccount()] });
     services.auth.signInWithPassword.mockRejectedValueOnce(new AppError('NETWORK', 'offline'));

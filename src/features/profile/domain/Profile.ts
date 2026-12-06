@@ -15,6 +15,8 @@ export type Profile = {
   role: UserRole;
   /** A megjelenített név. `null`, amíg az onboardingon nem választott nevet. */
   displayName: string | null;
+  /** Aktív-e a fiók. A letiltott munkatárs nem léphet be (9b. feladat). */
+  isActive: boolean;
 };
 
 /** A profilok elérése. A megvalósítás a data rétegben van (supabaseProfileRepository.ts). */

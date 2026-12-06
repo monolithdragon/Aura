@@ -9,6 +9,7 @@ import { createSupabaseAppSettingsRepository } from '@/features/app-settings/dat
 import { SessionProvider } from '@/features/auth/application/SessionProvider';
 import { createSupabaseAuthService } from '@/features/auth/data/supabaseAuthService';
 import { createSupabaseTwoFactorService } from '@/features/auth/data/supabaseTwoFactorService';
+import { createSupabaseHostManagement } from '@/features/host-management/data/supabaseHostManagement';
 import { AppNavigator } from '@/features/navigation/ui/AppNavigator';
 import { createSupabaseProfileRepository } from '@/features/profile/data/supabaseProfileRepository';
 import { supabase } from '@/infrastructure/supabase/client';
@@ -40,6 +41,7 @@ const services: Services = {
   profiles: createSupabaseProfileRepository(supabase),
   admin: createSupabaseAdminRepository(supabase),
   appSettings: createSupabaseAppSettingsRepository(supabase),
+  hosts: createSupabaseHostManagement(supabase),
 };
 
 /**

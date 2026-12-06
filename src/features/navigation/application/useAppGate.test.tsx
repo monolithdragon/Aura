@@ -222,6 +222,20 @@ describe('useAppGate', () => {
     }
   });
 
+  it('az admin letiltotta a munkatársat: kijelentkezik, és onboarding jön', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ role: 'host', displayName: 'Napsugár', isActive: false }),
+      aal: 'aal2',
+    });
+
+    const { result } = await renderHookWithProviders(() => useAppGate(), { services });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('onboarding');
+    });
+    expect(services.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
   it('a szerveren már nincs meg a fiók (pl. db reset után): kijelentkezik, és onboarding jön', async () => {
     const services = createFakeServices({ signedInAs: makeProfile() });
     services.profiles.getProfile.mockResolvedValueOnce(null);
