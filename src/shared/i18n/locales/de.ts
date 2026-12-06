@@ -83,6 +83,8 @@ export const de: Translations = {
         invalidCredentials: 'E-Mail-Adresse oder Passwort ist falsch.',
         notStaff:
           'Das ist kein Mitarbeiterkonto. Bitte den Admin, deine Rolle einzustellen, und melde dich dann erneut an.',
+        accountDisabled:
+          'Der Admin hat dein Konto gesperrt. Wenn du denkst, dass das ein Fehler ist, melde dich beim Admin.',
       },
     },
     twoFactor: {
@@ -143,12 +145,14 @@ export const de: Translations = {
       tables: {
         profiles: 'Profil',
         appSettings: 'App-Einstellungen',
+        twoFactor: 'Zwei-Faktor-Authentifizierung',
       },
       fields: {
         role: 'Rolle',
         isActive: 'Aktiv',
         displayName: 'Name',
         maintenanceMode: 'Wartungsmodus',
+        twoFactor: '2FA eingerichtet',
       },
     },
   },
@@ -164,6 +168,56 @@ export const de: Translations = {
       confirm: 'Einschalten',
     },
     updatedAt: 'Zuletzt geändert: {{date}}',
+  },
+  hosts: {
+    title: 'Hosts',
+    description: 'Neuer Host, Sperren, 2FA zurücksetzen',
+    intro:
+      'Hier legst du neue Hosts an und sperrst sie. Wenn ein Host sein Handy verliert, kannst du hier die Zwei-Faktor-Authentifizierung (2FA) zurücksetzen.',
+    add: 'Neuer Host',
+    empty: 'Noch keine Hosts. Lege den ersten mit „Neuer Host“ an.',
+    active: 'Aktiv',
+    inactive: 'Gesperrt',
+    twoFactorOn: '2FA: eingerichtet',
+    twoFactorOff: '2FA: noch nicht eingerichtet',
+    lastSignIn: 'Zuletzt angemeldet: {{date}}',
+    neverSignedIn: 'Noch nie angemeldet',
+    resetTwoFactor: '2FA zurücksetzen',
+    deactivate: 'Sperren',
+    reactivate: 'Entsperren',
+    resetConfirm: {
+      title: '2FA von {{name}} zurücksetzen?',
+      message:
+        '{{name}} wird auf allen Handys abgemeldet und richtet bei der nächsten Anmeldung eine neue Authenticator-App ein. Das Passwort bleibt gleich.',
+      confirm: 'Zurücksetzen',
+    },
+    deactivateConfirm: {
+      title: 'Konto von {{name}} sperren?',
+      message:
+        '{{name}} wird auf allen Handys abgemeldet und kann sich nicht anmelden, bis du das Konto entsperrst. Das Konto und die Gespräche bleiben erhalten.',
+      confirm: 'Sperren',
+    },
+    new: {
+      title: 'Neuer Host',
+      intro:
+        'Der neue Host meldet sich mit dieser E-Mail-Adresse und diesem Passwort an (Einstellungen → 7-mal auf die Zeile „Version“ tippen) und richtet bei der ersten Anmeldung die Zwei-Faktor-Authentifizierung ein.',
+      name: 'Name',
+      email: 'E-Mail-Adresse',
+      password: 'Startpasswort',
+      rollPassword: '🎲 Anderes Passwort',
+      rollPasswordLabel: 'Anderes zufälliges Passwort',
+      handOver: 'Gib es persönlich oder über einen sicheren Kanal weiter, nicht per E-Mail.',
+      submit: 'Host anlegen',
+      created: '✅ {{name}} wurde angelegt',
+      createdIntro: 'Gib diese Daten weiter. Das Passwort siehst du später nicht mehr.',
+      done: 'Fertig',
+      errors: {
+        emailRequired: 'Gib die E-Mail-Adresse ein.',
+        emailInvalid: 'Das ist keine gültige E-Mail-Adresse.',
+        emailTaken: 'Mit dieser E-Mail-Adresse gibt es schon ein Konto.',
+        weakPassword: 'Der Server findet das Passwort zu schwach. Hol dir ein anderes.',
+      },
+    },
   },
   theme: {
     label: 'Design',

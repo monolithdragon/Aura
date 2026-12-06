@@ -50,6 +50,17 @@ describe('auditSubject', () => {
     expect(auditSubject(makeEntry())).toBe('Napsugár');
   });
 
+  it('a 2FA visszaállításánál is a felhasználó neve', () => {
+    const entry = makeEntry({
+      table: 'mfa_factors',
+      oldData: { display_name: 'Napsugár', two_factor: true },
+      newData: { display_name: 'Napsugár', two_factor: false },
+    });
+
+    expect(auditSubject(entry)).toBe('Napsugár');
+    expect(auditChanges(entry)).toEqual([{ field: 'two_factor', from: true, to: false }]);
+  });
+
   it('név nélküli profilnál az azonosító eleje', () => {
     const entry = makeEntry({ oldData: { role: 'anonymous' }, newData: { role: 'host' } });
 

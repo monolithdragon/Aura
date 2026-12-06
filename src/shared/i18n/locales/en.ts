@@ -80,6 +80,8 @@ export const en: Translations = {
         invalidCredentials: 'Wrong email or password.',
         notStaff:
           'This is not a staff account. Ask the admin to set your role, then sign in again.',
+        accountDisabled:
+          'The admin has disabled your account. If you think this is a mistake, let them know.',
       },
     },
     twoFactor: {
@@ -138,12 +140,14 @@ export const en: Translations = {
       tables: {
         profiles: 'Profile',
         appSettings: 'App settings',
+        twoFactor: 'Two-step verification',
       },
       fields: {
         role: 'Role',
         isActive: 'Active',
         displayName: 'Name',
         maintenanceMode: 'Maintenance mode',
+        twoFactor: '2FA set up',
       },
     },
   },
@@ -159,6 +163,56 @@ export const en: Translations = {
       confirm: 'Turn on',
     },
     updatedAt: 'Last changed: {{date}}',
+  },
+  hosts: {
+    title: 'Hosts',
+    description: 'New host, disabling, resetting 2FA',
+    intro:
+      'Create new hosts and disable them here. If a host loses their phone, you can reset their two-step verification (2FA) here.',
+    add: 'New host',
+    empty: 'No hosts yet. Create the first one with the “New host” button.',
+    active: 'Active',
+    inactive: 'Disabled',
+    twoFactorOn: '2FA: set up',
+    twoFactorOff: '2FA: not set up yet',
+    lastSignIn: 'Last sign-in: {{date}}',
+    neverSignedIn: 'Has not signed in yet',
+    resetTwoFactor: 'Reset 2FA',
+    deactivate: 'Disable',
+    reactivate: 'Reactivate',
+    resetConfirm: {
+      title: 'Reset 2FA for {{name}}?',
+      message:
+        '{{name}} will be signed out on every phone and will set up a new authenticator app at the next sign-in. The password stays the same.',
+      confirm: 'Reset',
+    },
+    deactivateConfirm: {
+      title: 'Disable the account of {{name}}?',
+      message:
+        '{{name}} will be signed out on every phone and cannot sign in until you reactivate the account. The account and its conversations are kept.',
+      confirm: 'Disable',
+    },
+    new: {
+      title: 'New host',
+      intro:
+        'The new host signs in with this email and password (Settings → tap the Version row 7 times) and sets up two-step verification at the first sign-in.',
+      name: 'Name',
+      email: 'Email',
+      password: 'Initial password',
+      rollPassword: '🎲 Another password',
+      rollPasswordLabel: 'Another random password',
+      handOver: 'Hand it over in person or through a secure channel, not by email.',
+      submit: 'Create host',
+      created: '✅ {{name}} has been created',
+      createdIntro: 'Hand these details over. You will not see the password again.',
+      done: 'Done',
+      errors: {
+        emailRequired: 'Enter the email address.',
+        emailInvalid: 'This is not a valid email address.',
+        emailTaken: 'There is already an account with this email address.',
+        weakPassword: 'The server found the password too weak. Get another one.',
+      },
+    },
   },
   theme: {
     label: 'Theme',

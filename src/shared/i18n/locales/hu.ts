@@ -92,6 +92,7 @@ export const hu = {
         invalidCredentials: 'Hibás e-mail-cím vagy jelszó.',
         notStaff:
           'Ez nem munkatársi fiók. Kérd meg az admint, hogy állítsa be a szerepköröd, és lépj be újra.',
+        accountDisabled: 'A fiókodat az admin letiltotta. Ha szerinted ez tévedés, szólj neki.',
       },
     },
     twoFactor: {
@@ -151,12 +152,14 @@ export const hu = {
       tables: {
         profiles: 'Profil',
         appSettings: 'Alkalmazás-beállítások',
+        twoFactor: 'Kétlépcsős azonosítás',
       },
       fields: {
         role: 'Szerepkör',
         isActive: 'Aktív',
         displayName: 'Név',
         maintenanceMode: 'Karbantartási mód',
+        twoFactor: '2FA beállítva',
       },
     },
   },
@@ -172,6 +175,56 @@ export const hu = {
       confirm: 'Bekapcsolás',
     },
     updatedAt: 'Utoljára módosítva: {{date}}',
+  },
+  hosts: {
+    title: 'Hostok',
+    description: 'Új host, letiltás, a 2FA visszaállítása',
+    intro:
+      'Itt hozhatsz létre új hostot, és itt tilthatod le. Ha egy host elveszti a telefonját, itt állíthatod vissza a kétlépcsős azonosítását (2FA).',
+    add: 'Új host',
+    empty: 'Még nincs host. Hozd létre az elsőt az „Új host” gombbal.',
+    active: 'Aktív',
+    inactive: 'Letiltva',
+    twoFactorOn: '2FA: beállítva',
+    twoFactorOff: '2FA: még nincs beállítva',
+    lastSignIn: 'Utoljára belépett: {{date}}',
+    neverSignedIn: 'Még nem lépett be',
+    resetTwoFactor: '2FA visszaállítása',
+    deactivate: 'Letiltás',
+    reactivate: 'Újraaktiválás',
+    resetConfirm: {
+      title: 'Visszaállítod {{name}} 2FA-ját?',
+      message:
+        '{{name}} minden telefonon kijelentkezik, és a következő belépéskor új hitelesítő appot állít be. A jelszava nem változik.',
+      confirm: 'Visszaállítás',
+    },
+    deactivateConfirm: {
+      title: 'Letiltod {{name}} fiókját?',
+      message:
+        '{{name}} minden telefonon kijelentkezik, és amíg újra nem aktiválod, nem tud belépni. A fiókja és a beszélgetései megmaradnak.',
+      confirm: 'Letiltás',
+    },
+    new: {
+      title: 'Új host',
+      intro:
+        'Az új host ezzel az e-mail-címmel és jelszóval lép be (Beállítások → 7 koppintás a Verzió sorra), és az első belépéskor beállítja a kétlépcsős azonosítást.',
+      name: 'Név',
+      email: 'E-mail-cím',
+      password: 'Kezdő jelszó',
+      rollPassword: '🎲 Másik jelszó',
+      rollPasswordLabel: 'Másik véletlen jelszó',
+      handOver: 'Személyesen vagy biztonságos csatornán add át a hostnak, ne e-mailben.',
+      submit: 'Host létrehozása',
+      created: '✅ {{name}} létrejött',
+      createdIntro: 'Add át neki ezeket az adatokat. A jelszót később már nem látod.',
+      done: 'Kész',
+      errors: {
+        emailRequired: 'Add meg az e-mail-címet.',
+        emailInvalid: 'Ez nem érvényes e-mail-cím.',
+        emailTaken: 'Ezzel az e-mail-címmel már van fiók.',
+        weakPassword: 'A szerver túl gyengének találta a jelszót. Kérj egy másikat.',
+      },
+    },
   },
   theme: {
     label: 'Téma',

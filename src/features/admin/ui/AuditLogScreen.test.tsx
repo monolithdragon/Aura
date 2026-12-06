@@ -43,6 +43,35 @@ describe('AuditLogScreen', () => {
     expect(screen.getByText(/ · Hajnal$/)).toBeTruthy();
   });
 
+  it('a host-műveleteket is olvashatóan mutatja (9b. feladat)', async () => {
+    const services = adminServices([
+      // Az admin visszaállította Napsugár 2FA-ját
+      makeAuditEntry({
+        id: 1,
+        actorId: 'admin-1',
+        actorName: 'Hajnal',
+        table: 'mfa_factors',
+        oldData: { display_name: 'Napsugár', two_factor: true },
+        newData: { display_name: 'Napsugár', two_factor: false },
+      }),
+      // Az admin letiltotta
+      makeAuditEntry({
+        id: 2,
+        actorId: 'admin-1',
+        actorName: 'Hajnal',
+        oldData: { id: 'host-1', role: 'host', display_name: 'Napsugár', is_active: true },
+        newData: { id: 'host-1', role: 'host', display_name: 'Napsugár', is_active: false },
+      }),
+    ]);
+
+    await renderWithProviders(<AuditLogScreen />, { services });
+
+    expect(await screen.findByText('Kétlépcsős azonosítás: Napsugár')).toBeTruthy();
+    expect(screen.getByText('2FA beállítva: igen → nem')).toBeTruthy();
+    expect(screen.getByText('Profil: Napsugár')).toBeTruthy();
+    expect(screen.getByText('Aktív: igen → nem')).toBeTruthy();
+  });
+
   it('üres naplónál ezt is megírja', async () => {
     await renderWithProviders(<AuditLogScreen />, { services: adminServices([]) });
 

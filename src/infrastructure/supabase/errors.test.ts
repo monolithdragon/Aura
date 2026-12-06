@@ -1,6 +1,11 @@
-import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import {
+  AuthApiError,
+  AuthRetryableFetchError,
+  FunctionsFetchError,
+  FunctionsHttpError,
+} from '@supabase/supabase-js';
 
-import { fromAuthError, fromPostgrestError } from './errors';
+import { fromAuthError, fromFunctionsError, fromPostgrestError } from './errors';
 
 describe('fromPostgrestError', () => {
   const error = { message: 'valami', code: '' };
@@ -18,6 +23,47 @@ describe('fromPostgrestError', () => {
 
   it('megőrzi az eredeti hibát a naplózáshoz', () => {
     expect(fromPostgrestError(error, 500).originalError).toBe(error);
+  });
+});
+
+describe('fromFunctionsError', () => {
+  /** Egy Edge Function válasza: állapotkód és törzs (a `response.json()` ezt adja). */
+  function httpError(status: number, body: unknown) {
+    return new FunctionsHttpError({
+      status,
+      json: async () => {
+        if (body === undefined) {
+          throw new SyntaxError('Unexpected end of JSON input');
+        }
+        return body;
+      },
+    });
+  }
+
+  it('hálózati hiba → NETWORK', async () => {
+    const error = await fromFunctionsError(new FunctionsFetchError(new TypeError('offline')));
+    expect(error.code).toBe('NETWORK');
+  });
+
+  it('a válasz hibakódja lesz az üzenet, a kategória az állapotkódból jön', async () => {
+    await expect(
+      fromFunctionsError(httpError(409, { error: 'email_taken' })),
+    ).resolves.toMatchObject({ code: 'UNKNOWN', message: 'email_taken' });
+    await expect(fromFunctionsError(httpError(403, { error: 'forbidden' }))).resolves.toMatchObject(
+      {
+        code: 'FORBIDDEN',
+        message: 'forbidden',
+      },
+    );
+    await expect(fromFunctionsError(httpError(401, {}))).resolves.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
+  });
+
+  it('ha a törzs nem JSON, a kód ismeretlen, de a kategória megvan', async () => {
+    const error = await fromFunctionsError(httpError(429, undefined));
+    expect(error.code).toBe('RATE_LIMITED');
+    expect(error.message).not.toBe('');
   });
 });
 
