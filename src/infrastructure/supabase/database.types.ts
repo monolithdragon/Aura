@@ -105,6 +105,30 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_audit_log: {
+        Args: { before_id?: number; page_size?: number };
+        Returns: {
+          action: string;
+          actor_id: string;
+          actor_name: string;
+          created_at: string;
+          id: number;
+          new_data: Json;
+          old_data: Json;
+          record_id: string;
+          table_name: string;
+        }[];
+      };
+      admin_overview: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_hosts: number;
+          anonymous_users: number;
+          inactive_hosts: number;
+          named_anonymous_users: number;
+          new_anonymous_users_7d: number;
+        }[];
+      };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       update_display_name: { Args: { new_name: string }; Returns: string };
     };

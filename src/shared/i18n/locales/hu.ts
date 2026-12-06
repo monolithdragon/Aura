@@ -16,6 +16,10 @@
 export const hu = {
   common: {
     appName: 'Aura',
+    retry: 'Újrapróbálás',
+    cancel: 'Mégse',
+    yes: 'igen',
+    no: 'nem',
   },
   home: {
     tagline: 'Itt mindig meghallgatnak.',
@@ -53,6 +57,13 @@ export const hu = {
     network: 'Nem érjük el a szervert. Ellenőrizd az internetkapcsolatot, és próbáld újra.',
     rateLimited: 'Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.',
     unknown: 'Valami hiba történt. Próbáld újra.',
+    forbidden: 'Ehhez nincs jogosultságod.',
+  },
+  maintenance: {
+    title: 'Karbantartás',
+    message:
+      'Az Aurán épp karbantartás folyik, hamarosan visszajövünk. A fiókod és a beszélgetéseid biztonságban vannak.',
+    autoCheck: 'Az app félpercenként magától is megnézi, véget ért-e.',
   },
   startup: {
     title: 'Nincs kapcsolat',
@@ -62,6 +73,7 @@ export const hu = {
   },
   staff: {
     roles: {
+      anonymous: 'anonim',
       host: 'host',
       admin: 'admin',
     },
@@ -108,7 +120,58 @@ export const hu = {
       greetingNoName: 'Szia!',
       signedInAs: 'Munkatársként vagy bejelentkezve ({{role}}).',
       placeholder: 'Hamarosan itt jelennek meg a beszélgetéseid.',
+      openDashboard: 'Admin dashboard',
     },
+  },
+  admin: {
+    dashboard: {
+      title: 'Admin dashboard',
+      intro: 'Itt állíthatod be az appot. Minden módosításod bekerül a naplóba.',
+    },
+    overview: {
+      title: 'Áttekintés',
+      description: 'Hány host és anonim felhasználó van',
+      privacy: 'Csak összesített számok. Üzenetet és személyes adatot ez a nézet soha nem mutat.',
+      hosts: 'Hostok',
+      active: 'Aktív',
+      inactive: 'Letiltott',
+      anonymous: 'Anonim felhasználók',
+      total: 'Összesen',
+      named: 'Névvel',
+      newLast7Days: 'Új (7 nap)',
+    },
+    auditLog: {
+      title: 'Napló',
+      description: 'Ki, mit, mikor módosított',
+      empty: 'Még nincs bejegyzés a naplóban.',
+      end: 'Nincs több bejegyzés.',
+      unknownActor: 'az adatbázisból (pl. Studio)',
+      created: 'új',
+      deleted: 'törölve',
+      tables: {
+        profiles: 'Profil',
+        appSettings: 'Alkalmazás-beállítások',
+      },
+      fields: {
+        role: 'Szerepkör',
+        isActive: 'Aktív',
+        displayName: 'Név',
+        maintenanceMode: 'Karbantartási mód',
+      },
+    },
+  },
+  appSettings: {
+    title: 'Alkalmazás-beállítások',
+    description: 'Karbantartási mód',
+    maintenance: {
+      label: 'Karbantartási mód',
+      description:
+        'Bekapcsolva az anonim felhasználók a „Karbantartás” képernyőt látják. A munkatársak (te is) tovább használhatják az appot.',
+      confirmTitle: 'Bekapcsolod a karbantartási módot?',
+      confirmMessage: 'Amíg ki nem kapcsolod, az anonim felhasználók nem használhatják az appot.',
+      confirm: 'Bekapcsolás',
+    },
+    updatedAt: 'Utoljára módosítva: {{date}}',
   },
   theme: {
     label: 'Téma',

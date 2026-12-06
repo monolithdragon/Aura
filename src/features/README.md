@@ -17,12 +17,20 @@ A domain semmitől nem függ. Részletek: `docs/ARCHITECTURE.md`, 5. fejezet.
 egymásra (pl. `staff → profile → auth`, visszafelé soha). A `navigation` mindenkire építhet,
 rá viszont senki.
 
-| Feature           | Tartalom                                                                               | Feladat    |
-| ----------------- | -------------------------------------------------------------------------------------- | ---------- |
-| `design-showcase` | Fejlesztői nézet az alap komponensekről                                                | 2.         |
-| `settings`        | Beállítások képernyő, a rejtett belépés (7 koppintás a verziószámra)                   | 4., 7., 8. |
-| `auth`            | Bejelentkezés, munkamenet (`SessionProvider`, `useSession`), 2FA (`TwoFactorService`)  | 7., 8.     |
-| `profile`         | Profil, felhasználónév, véletlen álnév, névváltoztatás                                 | 7.         |
-| `onboarding`      | Első indítás: névválasztás, hibaképernyő                                               | 7.         |
-| `staff`           | Munkatársi belépés, a 2FA beállítása és kódja, munkatársi kezdőképernyő, kijelentkezés | 8.         |
-| `navigation`      | Ki mit láthat: a „kapuőr” (`useAppGate`) és a navigáció (`AppNavigator`)               | 7., 8.     |
+**Új szekció az admin dashboardon (Registry minta):** a feature a saját szekcióját egy
+`DashboardSection` leírással adja (pl. `app-settings/ui/appSettingsSection.ts`), a képernyője
+a `src/app/staff/admin/` mappába kerül (az egész mappát az `AppNavigator` egyben védi: csak
+admin, 2FA-val), és a szekció egy sorral bekerül a `src/app/staff/admin/index.tsx` listájába.
+A dashboard képernyője ehhez nem változik.
+
+| Feature           | Tartalom                                                                                 | Feladat    |
+| ----------------- | ---------------------------------------------------------------------------------------- | ---------- |
+| `design-showcase` | Fejlesztői nézet az alap komponensekről                                                  | 2.         |
+| `settings`        | Beállítások képernyő, a rejtett belépés (7 koppintás a verziószámra)                     | 4., 7., 8. |
+| `auth`            | Bejelentkezés, munkamenet (`SessionProvider`, `useSession`), 2FA (`TwoFactorService`)    | 7., 8.     |
+| `profile`         | Profil, felhasználónév, véletlen álnév, névváltoztatás                                   | 7.         |
+| `onboarding`      | Első indítás: névválasztás, hibaképernyő                                                 | 7.         |
+| `staff`           | Munkatársi belépés, a 2FA beállítása és kódja, munkatársi kezdőképernyő, kijelentkezés   | 8., 9.     |
+| `navigation`      | Ki mit láthat: a „kapuőr” (`useAppGate`), a navigáció (`AppNavigator`, `AdminNavigator`) | 7., 8., 9. |
+| `admin`           | Admin dashboard: a szekciók listája (`DashboardSection`), Áttekintés, Napló              | 9.         |
+| `app-settings`    | Az app beállításai (`useAppSettings`), karbantartási mód és képernyő                     | 9.         |

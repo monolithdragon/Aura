@@ -4,6 +4,8 @@ import { env } from '@/core/config/env';
 import { ServiceProvider, type Services } from '@/core/di/ServiceProvider';
 import { createLogger } from '@/core/logger/logger';
 import { QueryProvider } from '@/core/query/QueryProvider';
+import { createSupabaseAdminRepository } from '@/features/admin/data/supabaseAdminRepository';
+import { createSupabaseAppSettingsRepository } from '@/features/app-settings/data/supabaseAppSettingsRepository';
 import { SessionProvider } from '@/features/auth/application/SessionProvider';
 import { createSupabaseAuthService } from '@/features/auth/data/supabaseAuthService';
 import { createSupabaseTwoFactorService } from '@/features/auth/data/supabaseTwoFactorService';
@@ -36,6 +38,8 @@ const services: Services = {
   auth: createSupabaseAuthService(supabase),
   twoFactor: createSupabaseTwoFactorService(supabase),
   profiles: createSupabaseProfileRepository(supabase),
+  admin: createSupabaseAdminRepository(supabase),
+  appSettings: createSupabaseAppSettingsRepository(supabase),
 };
 
 /**
