@@ -501,4 +501,15 @@
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     },
   },
+  // Edge Function-ök (9b. feladattól). Az `npx supabase functions new` veszi fel őket ide.
+  "functions": {
+    // Aura: új host létrehozása az admin dashboardról. A verify_jwt miatt csak bejelentkezett
+    // felhasználó hívhatja; hogy admin-e (2FA-val), azt az adatbázis dönti el.
+    "admin-create-host": {
+      "enabled": true,
+      "verify_jwt": true,
+      "import_map": "./functions/admin-create-host/deno.json",
+      "entrypoint": "./functions/admin-create-host/index.ts",
+    },
+  },
 }

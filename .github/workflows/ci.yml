@@ -51,3 +51,26 @@ jobs:
 
       - name: Adatbázis-tesztek (pgTAP)
         run: npx supabase test db
+
+  # Az Edge Function-ök ellenőrzése Denóval: lint, típusellenőrzés, tesztek (9b. feladat).
+  # Ugyanaz, mint helyben az npm run functions:check.
+  functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions/admin-create-host
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Lint
+        run: deno lint
+
+      - name: Típusellenőrzés
+        run: deno check index.ts
+
+      - name: Tesztek
+        run: deno test
