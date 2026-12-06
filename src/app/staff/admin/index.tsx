@@ -4,6 +4,7 @@ import { auditLogSection, overviewSection } from '@/features/admin/ui/adminSecti
 import { AdminDashboardScreen } from '@/features/admin/ui/AdminDashboardScreen';
 import type { DashboardSection } from '@/features/admin/ui/DashboardSection';
 import { appSettingsSection } from '@/features/app-settings/ui/appSettingsSection';
+import { hostsSection } from '@/features/host-management/ui/hostsSection';
 import { useTranslation } from '@/shared/i18n';
 
 /**
@@ -12,6 +13,7 @@ import { useTranslation } from '@/shared/i18n';
  */
 const SECTIONS: readonly DashboardSection[] = [
   overviewSection,
+  hostsSection,
   appSettingsSection,
   auditLogSection,
 ];
