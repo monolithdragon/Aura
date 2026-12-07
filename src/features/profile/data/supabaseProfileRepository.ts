@@ -24,7 +24,7 @@ export function createSupabaseProfileRepository(
     async getProfile(userId) {
       const { data, error, status } = await supabase
         .from('profiles')
-        .select('id, role, display_name, is_active')
+        .select('id, role, display_name, is_active, bio')
         .eq('id', userId)
         // 0 sor esetén null-t ad (a `.single()` hibát dobna)
         .maybeSingle();
@@ -37,6 +37,7 @@ export function createSupabaseProfileRepository(
             role: data.role,
             displayName: data.display_name,
             isActive: data.is_active,
+            bio: data.bio,
           }
         : null;
     },
@@ -50,6 +51,15 @@ export function createSupabaseProfileRepository(
         throw problem ? new DisplayNameError(problem, error) : fromPostgrestError(error, status);
       }
       return data;
+    },
+
+    async updateBio(bio) {
+      const { data, error, status } = await supabase.rpc('update_bio', { new_bio: bio });
+      if (error) {
+        throw fromPostgrestError(error, status);
+      }
+      // A generált típus szerint mindig szöveg, de törléskor null jön
+      return data ?? null;
     },
   };
 }

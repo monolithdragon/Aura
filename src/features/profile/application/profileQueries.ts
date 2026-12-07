@@ -34,6 +34,18 @@ export function useMyProfile() {
 }
 
 /**
+ * Egy felhasználó profilja (pl. a beszélgetőtársé). Csak azt kapja meg, akit a bejelentkezett
+ * felhasználó láthat (a szerver dönti el). `null`, ha nincs ilyen, vagy nem láthatja.
+ */
+export function useProfile(userId: string | null) {
+  const { profiles } = useServices();
+  return useQuery({
+    queryKey: profileKeys.detail(userId),
+    queryFn: userId ? () => profiles.getProfile(userId) : skipToken,
+  });
+}
+
+/**
  * Névváltoztatás. Siker után újra lekéri a profilt, így mindenhol az új név látszik.
  * A `mutateAsync` csak akkor tér vissza, amikor az új profil is megérkezett.
  */
@@ -43,6 +55,20 @@ export function useUpdateDisplayName() {
 
   return useMutation({
     mutationFn: (name: string) => profiles.updateDisplayName(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.all }),
+  });
+}
+
+/**
+ * A munkatárs bemutatkozásának mentése (a hostlistában látszik). Siker után újra lekéri a
+ * profilt, és csak utána tér vissza (mint a névváltoztatás).
+ */
+export function useUpdateBio() {
+  const { profiles } = useServices();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (bio: string) => profiles.updateBio(bio),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.all }),
   });
 }

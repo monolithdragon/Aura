@@ -36,16 +36,23 @@ function fakeSupabase(response: FakeResponse) {
 describe('supabaseProfileRepository', () => {
   it('getProfile: az adatbázis oszlopait az app fogalmaira fordítja', async () => {
     const { repository } = fakeSupabase({
-      data: { id: 'u1', role: 'anonymous', display_name: 'Csendes Bagoly', is_active: true },
+      data: {
+        id: 'u1',
+        role: 'host',
+        display_name: 'Napsugár',
+        is_active: true,
+        bio: 'Szívesen meghallgatlak.',
+      },
       error: null,
       status: 200,
     });
 
     await expect(repository.getProfile('u1')).resolves.toEqual({
       id: 'u1',
-      role: 'anonymous',
-      displayName: 'Csendes Bagoly',
+      role: 'host',
+      displayName: 'Napsugár',
       isActive: true,
+      bio: 'Szívesen meghallgatlak.',
     });
   });
 
@@ -93,5 +100,37 @@ describe('supabaseProfileRepository', () => {
 
     expect(error).toBeInstanceOf(AppError);
     expect(error).toMatchObject({ code: 'NETWORK' });
+  });
+
+  it('updateBio: a mentett szöveget adja vissza', async () => {
+    const { client, repository } = fakeSupabase({
+      data: 'Szívesen meghallgatlak.',
+      error: null,
+      status: 200,
+    });
+
+    await expect(repository.updateBio('Szívesen meghallgatlak.')).resolves.toBe(
+      'Szívesen meghallgatlak.',
+    );
+    expect(client.rpc).toHaveBeenCalledWith('update_bio', { new_bio: 'Szívesen meghallgatlak.' });
+  });
+
+  it('updateBio: törléskor (üres szöveg) null', async () => {
+    const { repository } = fakeSupabase({ data: null, error: null, status: 200 });
+
+    await expect(repository.updateBio('')).resolves.toBeNull();
+  });
+
+  it('updateBio: ha nem munkatárs hívja (403), FORBIDDEN kódú AppError', async () => {
+    const { repository } = fakeSupabase({
+      data: null,
+      error: { message: 'forbidden', code: '42501' },
+      status: 403,
+    });
+
+    const error = await repository.updateBio('Szia!').catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(AppError);
+    expect(error).toMatchObject({ code: 'FORBIDDEN', message: 'forbidden' });
   });
 });

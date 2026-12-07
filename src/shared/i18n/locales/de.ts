@@ -14,6 +14,20 @@ export const de: Translations = {
     greeting: 'Hallo, {{name}}!',
     designSystem: 'Design system',
   },
+  hostDirectory: {
+    intro:
+      'Wähle jemanden, mit dem du gern reden möchtest. Du kannst jedem Host schreiben, jedem in einem eigenen Gespräch.',
+    empty: 'Gerade ist noch kein Host erreichbar. Schau später wieder vorbei!',
+    noBio: 'Noch keine Vorstellung.',
+    openHint: 'Öffnet die Vorstellung',
+    unavailable: 'Dieser Host ist gerade nicht erreichbar.',
+    sendMessage: 'Nachricht schreiben',
+    privacy: 'In der App seht nur ihr beide euer Gespräch.',
+  },
+  chat: {
+    unavailable: 'Dieses Gespräch ist nicht verfügbar.',
+    comingSoon: 'Hier werdet ihr miteinander schreiben. Nachrichten kommen bald.',
+  },
   onboarding: {
     intro:
       'Hier bleibst du anonym: Wir fragen nie nach deiner E-Mail-Adresse, Telefonnummer oder deinem echten Namen. Wähle einen Spitznamen, mit dem dich die Hosts ansprechen.',
@@ -41,6 +55,16 @@ export const de: Translations = {
         reserved: 'Diesen Namen kannst du nicht wählen. Versuch einen anderen.',
         taken: 'Diesen Namen verwendet schon jemand. Versuch einen anderen.',
       },
+    },
+    bio: {
+      title: 'Meine Vorstellung',
+      label: 'Vorstellung',
+      intro:
+        'Ein paar Sätze über dich. Anonyme Nutzer:innen sehen das in der Host-Liste, bevor sie dir schreiben.',
+      placeholder: 'z. B. Ich höre dir gern zu, wenn du einen schweren Tag hattest.',
+      counter: '{{length}}/{{max}}',
+      tooLong: 'Höchstens {{max}} Zeichen.',
+      save: 'Speichern',
     },
   },
   errors: {
@@ -115,6 +139,7 @@ export const de: Translations = {
       signedInAs: 'Du bist als Mitarbeiter:in angemeldet ({{role}}).',
       placeholder: 'Deine Gespräche erscheinen bald hier.',
       openDashboard: 'Admin-Dashboard',
+      editBio: 'Meine Vorstellung',
     },
   },
   admin: {

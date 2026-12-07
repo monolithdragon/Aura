@@ -11,13 +11,15 @@ import type {
   RestoredSession,
   SessionUser,
 } from '@/features/auth/domain/AuthService';
+import type { Conversation } from '@/features/chat/domain/Conversation';
+import type { HostProfile } from '@/features/host-directory/domain/HostDirectory';
 import {
   type HostAccount,
   type NewHost,
   NewHostError,
 } from '@/features/host-management/domain/HostManagement';
 import { DisplayNameError } from '@/features/profile/domain/displayName';
-import type { Profile } from '@/features/profile/domain/Profile';
+import { isStaffRole, type Profile } from '@/features/profile/domain/Profile';
 
 /** Egy tesztprofil. Alapból egy anonim felhasználó, akinek már van neve. */
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
@@ -26,6 +28,7 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     role: 'anonymous',
     displayName: 'Csendes Bagoly',
     isActive: true,
+    bio: null,
     ...overrides,
   };
 }
@@ -85,6 +88,8 @@ export type FakeServicesOptions = {
   maintenanceMode?: boolean;
   /** A napló bejegyzései induláskor (alapból üres) */
   auditLog?: AuditEntry[];
+  /** A beszélgetések induláskor (alapból egy sincs) */
+  conversations?: Conversation[];
 };
 
 /** A „szerveren” foglalt nevek (a valódi lista az adatbázisban van). */
@@ -105,6 +110,7 @@ export function createFakeServices({
   staff = [],
   maintenanceMode = false,
   auditLog = [],
+  conversations = [],
 }: FakeServicesOptions = {}) {
   const profiles = new Map<string, Profile>();
   for (const profile of [
@@ -126,6 +132,8 @@ export function createFakeServices({
   let settings: AppSettings = { maintenanceMode, updatedAt: '2026-12-05T12:00:00Z' };
   // A napló, a legújabb bejegyzés elöl (mint a szerveren)
   const auditEntries = [...auditLog].sort((a, b) => b.id - a.id);
+  // A beszélgetések (az anonim felhasználó újakat indíthat)
+  const conversationList = [...conversations];
   let nextUserNumber = 1;
   const listeners = new Set<(user: SessionUser | null) => void>();
 
@@ -150,6 +158,27 @@ export function createFakeServices({
       throw new AppError('FORBIDDEN', 'forbidden');
     }
     return user;
+  }
+
+  /**
+   * Beszélgethet-e (mint a szerveren a private.is_active_user): az anonim felhasználó, ha nincs
+   * letiltva, a munkatárs, ha nincs letiltva és 2FA-val lépett be.
+   */
+  function canChat(user: SessionUser): boolean {
+    const me = profiles.get(user.id);
+    return Boolean(me?.isActive && (me.role === 'anonymous' || user.aal === 'aal2'));
+  }
+
+  /** A hostlista: az aktív hostok (és az admin), akiknek van nevük, név szerint. */
+  function activeHosts(): HostProfile[] {
+    return [...profiles.values()]
+      .filter((profile) => isStaffRole(profile.role) && profile.isActive && profile.displayName)
+      .map((profile) => ({
+        id: profile.id,
+        displayName: profile.displayName ?? '',
+        bio: profile.bio,
+      }))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
   }
 
   /** Egy host profilja, vagy hiba, ha nincs ilyen host (mint a szerveren). */
@@ -193,7 +222,7 @@ export function createFakeServices({
     signInAnonymously: jest.fn(async () => {
       const id = `anon-${nextUserNumber++}`;
       // A valódi szerveren ezt a trigger csinálja (6. feladat)
-      profiles.set(id, { id, role: 'anonymous', displayName: null, isActive: true });
+      profiles.set(id, { id, role: 'anonymous', displayName: null, isActive: true, bio: null });
       setCurrentUser({ id, aal: 'aal1' });
       return id;
     }),
@@ -255,6 +284,17 @@ export function createFakeServices({
       }
       profiles.set(me.id, { ...me, displayName: name });
       return name;
+    }),
+    updateBio: jest.fn(async (bio: string) => {
+      const user = requireUser();
+      const me = profiles.get(user.id);
+      // Csak aktív munkatárs, 2FA-val (mint a szerveren)
+      if (!me || !isStaffRole(me.role) || !me.isActive || user.aal !== 'aal2') {
+        throw new AppError('FORBIDDEN', 'forbidden');
+      }
+      const saved = bio.trim() || null;
+      profiles.set(me.id, { ...me, bio: saved });
+      return saved;
     }),
   };
 
@@ -342,6 +382,7 @@ export function createFakeServices({
         role: 'host',
         displayName,
         isActive: true,
+        bio: null,
       };
       profiles.set(profile.id, profile);
       staffAccounts.push({ email, password, profile });
@@ -379,6 +420,53 @@ export function createFakeServices({
     }),
   };
 
+  const hostDirectory = {
+    listHosts: jest.fn(async () => {
+      requireUser();
+      return activeHosts();
+    }),
+    getHost: jest.fn(async (hostId: string) => {
+      requireUser();
+      return activeHosts().find((host) => host.id === hostId) ?? null;
+    }),
+  };
+
+  const conversationRepository = {
+    startDirect: jest.fn(async (hostId: string) => {
+      const me = profiles.get(requireUser().id);
+      // Csak aktív anonim felhasználó, aki már választott nevet (mint a szerveren)
+      if (me?.role !== 'anonymous' || !me.isActive || !me.displayName) {
+        throw new AppError('FORBIDDEN', 'forbidden');
+      }
+      if (!activeHosts().some((host) => host.id === hostId)) {
+        throw new AppError('NOT_FOUND', 'host_not_found');
+      }
+      // Hostonként egy beszélgetés: ha már van, azt adja vissza
+      const existing = conversationList.find(
+        (item) => item.type === 'direct' && item.hostId === hostId && item.anonymousId === me.id,
+      );
+      if (existing) {
+        return existing.id;
+      }
+      const conversation: Conversation = {
+        id: `conversation-${conversationList.length + 1}`,
+        type: 'direct',
+        hostId,
+        anonymousId: me.id,
+        createdAt: new Date().toISOString(),
+      };
+      conversationList.push(conversation);
+      return conversation.id;
+    }),
+    getConversation: jest.fn(async (conversationId: string) => {
+      const user = requireUser();
+      const conversation = conversationList.find((item) => item.id === conversationId);
+      // Csak a tagjai látják, és csak ha beszélgethetnek (mint a szerveren az RLS)
+      const isMember = conversation?.hostId === user.id || conversation?.anonymousId === user.id;
+      return conversation && isMember && canChat(user) ? conversation : null;
+    }),
+  };
+
   return {
     auth,
     twoFactor,
@@ -386,6 +474,8 @@ export function createFakeServices({
     admin,
     appSettings,
     hosts,
+    hostDirectory,
+    conversations: conversationRepository,
   } satisfies Services;
 }
 
