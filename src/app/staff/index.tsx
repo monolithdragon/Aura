@@ -12,6 +12,7 @@ export default function StaffHomeRoute() {
     <StaffHomeScreen
       onOpenSettings={() => router.push('/settings')}
       onOpenDashboard={() => router.push('/staff/admin')}
+      onEditBio={() => router.push('/staff/bio')}
     />
   );
 }

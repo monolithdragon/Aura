@@ -13,16 +13,23 @@ export type StaffHomeScreenProps = {
   onOpenSettings: () => void;
   /** Az admin dashboard megnyitása (a gomb csak az adminnak látszik) */
   onOpenDashboard: () => void;
+  /** A bemutatkozás szerkesztése (ezt látják az anonim felhasználók a hostlistában) */
+  onEditBio: () => void;
 };
 
 /**
- * A munkatársak (host, admin) kezdőképernyője 2FA után. Ideiglenes: a 10–11. feladatban a
- * beszélgetések listája kerül ide. Az adminnak itt van az admin dashboard gombja is.
+ * A munkatársak (host, admin) kezdőképernyője 2FA után. Ideiglenes: a 11. feladatban a
+ * beszélgetések listája kerül ide. Innen szerkeszthető a bemutatkozás, az adminnak itt van az
+ * admin dashboard gombja is.
  *
  * Innen (és a 2FA képernyőről) lehet kijelentkezni. A Beállításokban szándékosan nincs ilyen
  * gomb: onnan kijelentkezve nem lenne „vissza” a kezdőképernyőre.
  */
-export function StaffHomeScreen({ onOpenSettings, onOpenDashboard }: StaffHomeScreenProps) {
+export function StaffHomeScreen({
+  onOpenSettings,
+  onOpenDashboard,
+  onEditBio,
+}: StaffHomeScreenProps) {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { data: profile } = useMyProfile();
@@ -51,6 +58,7 @@ export function StaffHomeScreen({ onOpenSettings, onOpenDashboard }: StaffHomeSc
         {profile?.role === 'admin' ? (
           <Button title={t('staff.home.openDashboard')} onPress={onOpenDashboard} />
         ) : null}
+        <Button title={t('staff.home.editBio')} variant="secondary" onPress={onEditBio} />
         <Button title={t('settings.title')} variant="secondary" onPress={onOpenSettings} />
         <Button
           title={t('staff.signOut')}
