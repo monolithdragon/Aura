@@ -56,8 +56,83 @@ export type Database = {
         };
         Relationships: [];
       };
+      conversation_members: {
+        Row: {
+          conversation_id: string;
+          joined_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          conversation_id: string;
+          joined_at?: string;
+          user_id: string;
+        };
+        Update: {
+          conversation_id?: string;
+          joined_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'conversation_members_conversation_id_fkey';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'conversations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'conversation_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      conversations: {
+        Row: {
+          anonymous_id: string | null;
+          created_at: string;
+          host_id: string;
+          id: string;
+          type: Database['public']['Enums']['conversation_type'];
+        };
+        ComputedFields: never;
+        Insert: {
+          anonymous_id?: string | null;
+          created_at?: string;
+          host_id: string;
+          id?: string;
+          type?: Database['public']['Enums']['conversation_type'];
+        };
+        Update: {
+          anonymous_id?: string | null;
+          created_at?: string;
+          host_id?: string;
+          id?: string;
+          type?: Database['public']['Enums']['conversation_type'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'conversations_anonymous_id_fkey';
+            columns: ['anonymous_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'conversations_host_id_fkey';
+            columns: ['host_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
+          bio: string | null;
           created_at: string;
           display_name: string | null;
           id: string;
@@ -67,6 +142,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          bio?: string | null;
           created_at?: string;
           display_name?: string | null;
           id: string;
@@ -75,6 +151,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          bio?: string | null;
           created_at?: string;
           display_name?: string | null;
           id?: string;
@@ -149,9 +226,12 @@ export type Database = {
       admin_reset_host_two_factor: { Args: { host_id: string }; Returns: undefined };
       admin_set_host_active: { Args: { active: boolean; host_id: string }; Returns: undefined };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
+      start_direct_conversation: { Args: { target_host_id: string }; Returns: string };
+      update_bio: { Args: { new_bio: string }; Returns: string };
       update_display_name: { Args: { new_name: string }; Returns: string };
     };
     Enums: {
+      conversation_type: 'direct' | 'group';
       user_role: 'anonymous' | 'host' | 'admin';
     };
     CompositeTypes: {
@@ -264,6 +344,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      conversation_type: ['direct', 'group'],
       user_role: ['anonymous', 'host', 'admin'],
     },
   },
