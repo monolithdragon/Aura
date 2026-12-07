@@ -14,6 +14,20 @@ export const en: Translations = {
     greeting: 'Hi, {{name}}!',
     designSystem: 'Design system',
   },
+  hostDirectory: {
+    intro:
+      'Choose someone you would like to talk to. You can write to any host, each in a separate conversation.',
+    empty: 'No hosts are available yet. Check back later!',
+    noBio: 'No introduction yet.',
+    openHint: 'Opens their introduction',
+    unavailable: 'This host is not available right now.',
+    sendMessage: 'Send a message',
+    privacy: 'In the app, only the two of you can see your conversation.',
+  },
+  chat: {
+    unavailable: 'This conversation is not available.',
+    comingSoon: 'This is where you will talk. Messaging is coming soon.',
+  },
   onboarding: {
     intro:
       'You stay anonymous here: we never ask for your email, phone number or real name. Pick a nickname. The hosts will call you by it.',
@@ -39,6 +53,16 @@ export const en: Translations = {
         reserved: "You can't use this name. Try another one.",
         taken: 'Someone is already using this name. Try another one.',
       },
+    },
+    bio: {
+      title: 'My introduction',
+      label: 'Introduction',
+      intro:
+        'A few sentences about yourself. Anonymous users see this in the host list before they write to you.',
+      placeholder: 'e.g. I am happy to listen if you had a hard day.',
+      counter: '{{length}}/{{max}}',
+      tooLong: 'Use at most {{max}} characters.',
+      save: 'Save',
     },
   },
   errors: {
@@ -110,6 +134,7 @@ export const en: Translations = {
       signedInAs: 'You are signed in as staff ({{role}}).',
       placeholder: 'Your conversations will show up here soon.',
       openDashboard: 'Admin dashboard',
+      editBio: 'My introduction',
     },
   },
   admin: {

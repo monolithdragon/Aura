@@ -6,6 +6,7 @@ A backend „forráskódja”: az adatbázis szerkezete, a jogosultsági tesztek
 - `migrations/` – az adatbázis szerkezete, időrendben (SQL) – 6. feladattól
 - `tests/database/` – pgTAP tesztek: ki mit láthat és módosíthat – 6. feladattól
   - `00_security_baseline` – minden táblára és függvényre érvényes alapszabályok
+  - `07_conversations` – ki indíthat beszélgetést, és ki melyiket látja (10. feladat)
 - `functions/` – Edge Function-ök (Deno, TypeScript) – 9b. feladattól
   - `admin-create-host` – új host létrehozása az admin dashboardról
 
@@ -54,6 +55,20 @@ Kivétel, ha olyat kell elérniük, amit az RLS az adminnak sem enged (a hostok 
 `auth` séma e-mail-címei, 2FA-faktorai és munkamenetei). Ilyenkor a függvény legyen kicsi, és
 csak arra hasson, amire kell (pl. csak hostra, `role = 'host'`).
 
+## Beszélgetések
+
+Egy beszélgetéshez (és a 11. feladattól az üzeneteihez) csak a tagjai férnek hozzá
+(`conversation_members`), és közülük is csak az aktív felhasználó: a munkatárs csak 2FA-val.
+Ezt a `private.is_active_user()` ellenőrzi, minden beszélgetéses szabály ezzel kezdődik. Az
+admin sem kivétel: mások beszélgetéseit ő sem látja.
+
+Beszélgetést csak a `start_direct_conversation()` függvény hoz létre (az app közvetlenül nem
+írhat a táblába). Egy anonim felhasználó és egy host között csak egy lehet: ezt az egyedi index
+(`conversations_direct_pair`) garantálja, a második hívás a meglévőt adja vissza.
+
+> ⚠️ A Studio SQL-szerkesztője és a Table Editor az RLS-t megkerüli: ott minden beszélgetés
+> látszik. Valódi adattal ezért csak az nyúljon hozzá, akinek ez a dolga.
+
 ## Edge Function-ök
 
 Kis TypeScript programok, amelyek a Supabase szerverén futnak (Deno), és megkapják a projekt
@@ -81,9 +96,9 @@ fiók jelszóval): ami SQL-lel megoldható, az inkább adatbázis-függvény leg
 3. Célzott `grant`, csak az `authenticated` szerepkörnek, és csak amit az app tényleg használ.
    Íráshoz oszlopszintű `grant update (oszlop, …)`.
 4. RLS szabály (policy) minden engedélyezett műveletre. Admin-művelethez:
-   `(select private.is_admin()) and (select private.has_aal2())`. Host-művelethez is kell a
-   `(select private.has_aal2())` (a 2FA minden munkatársnak kötelező), és az, hogy a host
-   aktív (`is_active`): a letiltott host semmihez ne férjen hozzá.
+   `(select private.is_admin()) and (select private.has_aal2())`. A beszélgetésekhez (és
+   mindenhez, amit a host is lát): `(select private.is_active_user())` – aktív felhasználó,
+   munkatársként 2FA-val (aal2), így a letiltott és a 2FA nélküli munkatárs semmihez nem fér hozzá.
 5. Ha az admin írhatja: naplózó trigger (`private.write_audit_log()`).
 6. Új függvény: mindig `set search_path = ''`, és `grant execute … to authenticated`
    (alapból senki nem futtathatja). `security definer` csak akkor, ha muszáj. Admin-függvény

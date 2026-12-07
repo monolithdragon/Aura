@@ -68,9 +68,10 @@ export function AppNavigator() {
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
 
-      {/* Anonim, névvel */}
+      {/* Anonim, névvel: a hostlista és a hostok profilja */}
       <Stack.Protected guard={isAnonymousReady} redirectTo={home}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="hosts/[id]" />
       </Stack.Protected>
 
       {/* Anonim, karbantartás alatt */}
@@ -86,6 +87,7 @@ export function AppNavigator() {
       {/* Munkatárs, 2FA-val */}
       <Stack.Protected guard={gate.status === 'staff'} redirectTo={home}>
         <Stack.Screen name="staff/index" />
+        <Stack.Screen name="staff/bio" />
       </Stack.Protected>
 
       {/* Az admin dashboard: a teljes staff/admin mappa (saját navigációval, lásd AdminNavigator) */}
@@ -93,8 +95,10 @@ export function AppNavigator() {
         <Stack.Screen name="staff/admin" />
       </Stack.Protected>
 
-      {/* Mindenki, aki már bent van (anonim névvel, vagy munkatárs 2FA-val) */}
+      {/* Mindenki, aki már bent van (anonim névvel, vagy munkatárs 2FA-val). A beszélgetést a
+          szerver csak a tagjainak adja ki (a hostok a 11. feladattól innen válaszolnak). */}
       <Stack.Protected guard={isAnonymousReady || gate.status === 'staff'} redirectTo={home}>
+        <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="settings/display-name" />
         <Stack.Screen name="design-system" />
       </Stack.Protected>

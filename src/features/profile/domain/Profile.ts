@@ -17,6 +17,11 @@ export type Profile = {
   displayName: string | null;
   /** Aktív-e a fiók. A letiltott munkatárs nem léphet be (9b. feladat). */
   isActive: boolean;
+  /**
+   * A munkatárs rövid bemutatkozása: ezt látják róla az anonim felhasználók a hostlistában
+   * (10. feladat). `null`, ha nincs (az anonim felhasználónak soha nincs).
+   */
+  bio: string | null;
 };
 
 /** A profilok elérése. A megvalósítás a data rétegben van (supabaseProfileRepository.ts). */
@@ -28,6 +33,12 @@ export interface ProfileRepository {
    * Elutasított névnél `DisplayNameError`-t, más hibánál `AppError`-t dob.
    */
   updateDisplayName(name: string): Promise<string>;
+  /**
+   * Beállítja a bejelentkezett munkatárs bemutatkozását (üres szöveg: törli), és a mentett
+   * szöveget adja vissza (`null`, ha törölte). Csak aktív munkatárs teheti meg, 2FA-val:
+   * másnál a szerver elutasítja (`AppError('FORBIDDEN')`).
+   */
+  updateBio(bio: string): Promise<string | null>;
 }
 
 // A ProfileRepository felvétele az app szolgáltatásai közé (lásd core/di/ServiceProvider.tsx)

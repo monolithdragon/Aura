@@ -1,9 +1,22 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { createFakeServices, makeProfile } from '@/test-utils/fakeServices';
+import { createFakeServices, type FakeServices, makeProfile } from '@/test-utils/fakeServices';
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
-import { StaffHomeScreen } from './StaffHomeScreen';
+import { StaffHomeScreen, type StaffHomeScreenProps } from './StaffHomeScreen';
+
+/** A munkatársi kezdőképernyő; a gombok „kém” függvényeket kapnak (a teszt felülírhatja). */
+function renderStaffHome(services: FakeServices, props: Partial<StaffHomeScreenProps> = {}) {
+  return renderWithProviders(
+    <StaffHomeScreen
+      onOpenSettings={jest.fn()}
+      onOpenDashboard={jest.fn()}
+      onEditBio={jest.fn()}
+      {...props}
+    />,
+    { services },
+  );
+}
 
 describe('StaffHomeScreen', () => {
   it('a nevén köszönti a munkatársat, és mutatja a szerepkörét', async () => {
@@ -11,10 +24,7 @@ describe('StaffHomeScreen', () => {
       signedInAs: makeProfile({ id: 'admin-1', role: 'admin', displayName: 'Hajnal' }),
       aal: 'aal2',
     });
-    await renderWithProviders(
-      <StaffHomeScreen onOpenSettings={jest.fn()} onOpenDashboard={jest.fn()} />,
-      { services },
-    );
+    await renderStaffHome(services);
 
     expect(await screen.findByText('Szia, Hajnal!')).toBeTruthy();
     expect(screen.getByText('Munkatársként vagy bejelentkezve (admin).')).toBeTruthy();
@@ -26,14 +36,24 @@ describe('StaffHomeScreen', () => {
       aal: 'aal2',
     });
     const onOpenDashboard = jest.fn();
-    await renderWithProviders(
-      <StaffHomeScreen onOpenSettings={jest.fn()} onOpenDashboard={onOpenDashboard} />,
-      { services },
-    );
+    await renderStaffHome(services, { onOpenDashboard });
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Admin dashboard' }));
 
     expect(onOpenDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('a Bemutatkozásom gomb megnyitja a bemutatkozás szerkesztését', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile({ id: 'host-1', role: 'host', displayName: 'Napsugár' }),
+      aal: 'aal2',
+    });
+    const onEditBio = jest.fn();
+    await renderStaffHome(services, { onEditBio });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bemutatkozásom' }));
+
+    expect(onEditBio).toHaveBeenCalledTimes(1);
   });
 
   it('a Beállítások gomb megnyitja a beállításokat, a Kijelentkezés kiléptet', async () => {
@@ -42,10 +62,7 @@ describe('StaffHomeScreen', () => {
       aal: 'aal2',
     });
     const onOpenSettings = jest.fn();
-    await renderWithProviders(
-      <StaffHomeScreen onOpenSettings={onOpenSettings} onOpenDashboard={jest.fn()} />,
-      { services },
-    );
+    await renderStaffHome(services, { onOpenSettings });
 
     // Név nélkül is köszön. A host nem látja az admin dashboard gombját
     expect(await screen.findByText('Szia!')).toBeTruthy();

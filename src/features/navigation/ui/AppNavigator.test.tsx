@@ -3,6 +3,9 @@ import { router } from 'expo-router';
 import { renderRouter, screen, testRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
+import ConversationRoute from '@/app/chat/[id]';
+import HostProfileRoute from '@/app/hosts/[id]';
+import HomeRoute from '@/app/index';
 import {
   createFakeServices,
   FAKE_TOTP_CODE,
@@ -26,6 +29,8 @@ const page = (name: string) =>
 const routes = {
   _layout: AppNavigator,
   index: page('kezdőképernyő'),
+  'hosts/[id]': page('hostprofil'),
+  'chat/[id]': page('beszélgetés'),
   onboarding: page('onboarding'),
   'design-system': page('design system'),
   'settings/index': page('beállítások'),
@@ -33,6 +38,7 @@ const routes = {
   'staff/login': page('munkatárs belépés'),
   'staff/two-factor': page('2FA'),
   'staff/index': page('munkatársi kezdőképernyő'),
+  'staff/bio': page('bemutatkozás'),
   maintenance: page('karbantartás'),
   'staff/admin/_layout': AdminNavigator,
   'staff/admin/index': page('admin dashboard'),
@@ -92,6 +98,70 @@ describe('AppNavigator', () => {
     await startApp(createFakeServices({ signedInAs: makeProfile() }), '/staff');
 
     await expectScreen('/', 'kezdőképernyő');
+
+    // A bemutatkozás szerkesztése is munkatársi képernyő
+    await act(() => router.push('/staff/bio'));
+    await expectScreen('/', 'kezdőképernyő');
+  });
+
+  it('anonim felhasználó: a hostprofil és a beszélgetés megnyílik', async () => {
+    await startApp(createFakeServices({ signedInAs: makeProfile() }));
+    await expectScreen('/', 'kezdőképernyő');
+
+    await act(() => router.push('/hosts/host-1'));
+    await expectScreen('/hosts/host-1', 'hostprofil');
+
+    await act(() => router.push('/chat/conversation-1'));
+    await expectScreen('/chat/conversation-1', 'beszélgetés');
+  });
+
+  it('munkatárs 2FA-val: a bemutatkozását szerkesztheti, a hostprofilt nem nyithatja meg', async () => {
+    const services = createFakeServices({ signedInAs: makeProfile({ role: 'host' }), aal: 'aal2' });
+    await startApp(services);
+    await expectScreen('/staff', 'munkatársi kezdőképernyő');
+
+    await act(() => router.push('/staff/bio'));
+    await expectScreen('/staff/bio', 'bemutatkozás');
+
+    // A hostlista az anonim felhasználóké
+    await act(() => router.push('/hosts/host-1'));
+    await expectScreen('/staff', 'munkatársi kezdőképernyő');
+  });
+
+  it('a teljes út: hostlista → hostprofil → beszélgetés, vissza a hostlistára', async () => {
+    const services = createFakeServices({
+      signedInAs: makeProfile(),
+      otherProfiles: [makeProfile({ id: 'host-1', role: 'host', displayName: 'Napsugár' })],
+    });
+    // Itt a valódi útvonalak kellenek: azt nézzük, hogy jó címre lépnek-e tovább
+    await renderRouter(
+      {
+        ...routes,
+        index: HomeRoute,
+        'hosts/[id]': HostProfileRoute,
+        'chat/[id]': ConversationRoute,
+      },
+      { initialUrl: '/', wrapper: createTestProviders({ services }) },
+    );
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Napsugár' }));
+    await waitFor(() => {
+      expect(screen).toHavePathname('/hosts/host-1');
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Üzenet küldése' }));
+
+    await waitFor(() => {
+      expect(screen).toHavePathname('/chat/conversation-1');
+    });
+    expect(
+      await screen.findByText('Itt fogtok beszélgetni. Az üzenetküldés hamarosan érkezik.'),
+    ).toBeTruthy();
+
+    // A beszélgetés a profil helyére került: visszalépve a hostlista jön
+    await act(() => router.back());
+    await waitFor(() => {
+      expect(screen).toHavePathname('/');
+    });
   });
 
   it('az admin 2FA-val megnyithatja a dashboardot és a szekcióit', async () => {
@@ -135,6 +205,10 @@ describe('AppNavigator', () => {
 
     await act(() => router.push('/settings'));
     await expectScreen('/settings', 'beállítások');
+
+    // A hostlistához és a beszélgetésekhez karbantartás alatt nem fér hozzá
+    await act(() => router.push('/hosts/host-1'));
+    await expectScreen('/maintenance', 'karbantartás');
   });
 
   it('letiltott host: a belépés után sem jut tovább, és a belépésnél megtudja, miért', async () => {

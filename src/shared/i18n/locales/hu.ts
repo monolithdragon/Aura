@@ -26,6 +26,20 @@ export const hu = {
     greeting: 'Szia, {{name}}!',
     designSystem: 'Design system',
   },
+  hostDirectory: {
+    intro:
+      'Válassz valakit, akivel szívesen beszélgetnél. Bármelyik hostnak írhatsz, mindegyikkel külön beszélgetésben.',
+    empty: 'Most még nincs elérhető host. Nézz vissza később!',
+    noBio: 'Még nem írt bemutatkozást.',
+    openHint: 'Megnyitja a bemutatkozását',
+    unavailable: 'Ez a host most nem érhető el.',
+    sendMessage: 'Üzenet küldése',
+    privacy: 'A beszélgetéseteket az appban csak ti ketten látjátok.',
+  },
+  chat: {
+    unavailable: 'Ez a beszélgetés nem érhető el.',
+    comingSoon: 'Itt fogtok beszélgetni. Az üzenetküldés hamarosan érkezik.',
+  },
   onboarding: {
     intro:
       'Itt anonim maradsz: nem kérünk e-mail-címet, telefonszámot vagy a valódi nevedet. Válassz egy becenevet, ezen szólítanak majd a hostok.',
@@ -51,6 +65,16 @@ export const hu = {
         reserved: 'Ezt a nevet nem választhatod. Próbálj egy másikat.',
         taken: 'Ezt a nevet már valaki használja. Próbálj egy másikat.',
       },
+    },
+    bio: {
+      title: 'Bemutatkozásom',
+      label: 'Bemutatkozás',
+      intro:
+        'Pár mondat magadról. Ezt látják rólad az anonim felhasználók a hostlistában, mielőtt írnak neked.',
+      placeholder: 'pl. Szívesen meghallgatlak, ha nehéz napod volt.',
+      counter: '{{length}}/{{max}}',
+      tooLong: 'Legfeljebb {{max}} karakter lehet.',
+      save: 'Mentés',
     },
   },
   errors: {
@@ -122,6 +146,7 @@ export const hu = {
       signedInAs: 'Munkatársként vagy bejelentkezve ({{role}}).',
       placeholder: 'Hamarosan itt jelennek meg a beszélgetéseid.',
       openDashboard: 'Admin dashboard',
+      editBio: 'Bemutatkozásom',
     },
   },
   admin: {
